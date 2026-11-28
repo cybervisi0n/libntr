@@ -11,12 +11,13 @@ namespace SIM::GUI {
 void Init(SDL_Window * window, SDL_GLContext context);
 void Main();
 void NewFrame();
-void ProcessEvent(SDL_Event * event);
+bool ProcessEvent(SDL_Event * event);
 void Render();
 void Toggle();
 void Enable();
 void OpenFileDialog(std::function<void(std::string)> callback);
 bool IsGameLogicPaused();
+void SetGameLogicPaused(bool paused);
 void AppButton(const char * label, bool * state, void (*aInitFunc)(void), void (*aAppFunc)(bool *));
 
 

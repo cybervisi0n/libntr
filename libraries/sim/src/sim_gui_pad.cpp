@@ -5,10 +5,13 @@
 #include "simulator/config/sim_config.h"
 
 #include "gui_internal.hpp"
+#include "gui_utils.hpp"
 
 #include <format>
 #include <string>
 #include <SDL2/SDL.h>
+
+#include <nitro/types.h>
 
 namespace SIM::GUI {
 
@@ -16,6 +19,7 @@ static constexpr ImVec2 BtnSize = {50, 20};
 
 static SIM_config_type * sConfig;
 static bool sConfigChanged = false;
+static bool sInitialized = false;
 
 static void SetKeyConfig(int& config) {
     SDL_Event Event;
@@ -62,7 +66,9 @@ static void SetJoystickKeyConfig(int& config) {
 
 static std::string GetJoystickKeyName(int key) {
     std::string ret = "";
-    if(key & SIM_CONFIG_JOY_HAT_MASK) {
+    if(key == -1) {
+        ret = "";
+    } else if(key & SIM_CONFIG_JOY_HAT_MASK) {
         ret = std::format("Hat {}", key & ~(SIM_CONFIG_JOY_HAT_MASK));
     } else if(key & SIM_CONFIG_JOY_AXIS_MINUS_MASK) {
         ret = std::format("Axis {}-", key & ~(SIM_CONFIG_JOY_AXIS_MINUS_MASK));
@@ -100,10 +106,19 @@ static void JoystickKeySettingButton(const char * keyName, int btnId, int& key) 
 
 void AppPadInit() {
     sConfig = SIM_GetConfigPtr();
+    sInitialized = true;
 }
 
-void AppPadMain(bool *openState) {
-    ImGui::Begin("Input", openState);
+void AppPadMain() {
+    if(!sInitialized) {
+        AppPadInit();
+    }
+    bool configChanged = false;
+    int screenLayout = sConfig->screenLayout;
+    bool swapScreens = sConfig->swapScreens;
+    int vSyncInterval = sConfig->vsyncInterval;
+    bool frameLimit = sConfig->capFrameRate;
+    bool fullScreen = sConfig->fullScreen;
 
     ImGui::Text("Keyboard");
     ImGui::Columns(2, "padKeyboard", true);
@@ -132,23 +147,47 @@ void AppPadMain(bool *openState) {
     ImGui::Text("Gamepad");
     ImGui::Columns(2, "padJoystick", true);
 
-    JoystickKeySettingButton("A ", 16, sConfig->padSettings.aJoyKey);
-    JoystickKeySettingButton("B ", 17, sConfig->padSettings.bJoyKey);
-    JoystickKeySettingButton("X ", 18, sConfig->padSettings.xJoyKey);
-    JoystickKeySettingButton("Y ", 19, sConfig->padSettings.yJoyKey);
-    JoystickKeySettingButton("L ", 20, sConfig->padSettings.lJoyKey);
-    JoystickKeySettingButton("R ", 21, sConfig->padSettings.rJoyKey);
+    JoystickKeySettingButton("A   ", 16, sConfig->padSettings.aJoyKey);
+    JoystickKeySettingButton("B   ", 17, sConfig->padSettings.bJoyKey);
+    JoystickKeySettingButton("X   ", 18, sConfig->padSettings.xJoyKey);
+    JoystickKeySettingButton("Y   ", 19, sConfig->padSettings.yJoyKey);
+    JoystickKeySettingButton("L   ", 20, sConfig->padSettings.lJoyKey);
+    JoystickKeySettingButton("R   ", 21, sConfig->padSettings.rJoyKey);
+    JoystickKeySettingButton("GUI ", 22, sConfig->padSettings.guiJoyKey);
 
     ImGui::NextColumn();
 
-    JoystickKeySettingButton("Up     ", 22, sConfig->padSettings.upJoyKey);
-    JoystickKeySettingButton("Down   ", 23, sConfig->padSettings.downJoyKey);
-    JoystickKeySettingButton("Left   ", 24, sConfig->padSettings.leftJoyKey);
-    JoystickKeySettingButton("Right  ", 25, sConfig->padSettings.rightJoyKey);
-    JoystickKeySettingButton("Start  ", 26, sConfig->padSettings.startJoyKey);
-    JoystickKeySettingButton("Select ", 27, sConfig->padSettings.selectJoyKey);
+    JoystickKeySettingButton("Up     ", 23, sConfig->padSettings.upJoyKey);
+    JoystickKeySettingButton("Down   ", 24, sConfig->padSettings.downJoyKey);
+    JoystickKeySettingButton("Left   ", 25, sConfig->padSettings.leftJoyKey);
+    JoystickKeySettingButton("Right  ", 26, sConfig->padSettings.rightJoyKey);
+    JoystickKeySettingButton("Start  ", 27, sConfig->padSettings.startJoyKey);
+    JoystickKeySettingButton("Select ", 28, sConfig->padSettings.selectJoyKey);
+    JoystickKeySettingButton("Touch  ", 28, sConfig->padSettings.touchJoyKey);
 
-    ImGui::End();
+    ImGui::Columns(1, "pad3", false);
+    ImGui::Separator();
+    ImGui::Text("Gamepad Alternate");
+    ImGui::Columns(2, "padJoystickAlt", true);
+
+    JoystickKeySettingButton("A   ", 29, sConfig->padSettings.aJoyKeyAlt);
+    JoystickKeySettingButton("B   ", 30, sConfig->padSettings.bJoyKeyAlt);
+    JoystickKeySettingButton("X   ", 31, sConfig->padSettings.xJoyKeyAlt);
+    JoystickKeySettingButton("Y   ", 32, sConfig->padSettings.yJoyKeyAlt);
+    JoystickKeySettingButton("L   ", 33, sConfig->padSettings.lJoyKeyAlt);
+    JoystickKeySettingButton("R   ", 34, sConfig->padSettings.rJoyKeyAlt);
+    JoystickKeySettingButton("GUI ", 35, sConfig->padSettings.guiJoyKeyAlt);
+
+    ImGui::NextColumn();
+
+    JoystickKeySettingButton("Up     ", 36, sConfig->padSettings.upJoyKeyAlt);
+    JoystickKeySettingButton("Down   ", 37, sConfig->padSettings.downJoyKeyAlt);
+    JoystickKeySettingButton("Left   ", 38, sConfig->padSettings.leftJoyKeyAlt);
+    JoystickKeySettingButton("Right  ", 39, sConfig->padSettings.rightJoyKeyAlt);
+    JoystickKeySettingButton("Start  ", 40, sConfig->padSettings.startJoyKeyAlt);
+    JoystickKeySettingButton("Select ", 41, sConfig->padSettings.selectJoyKeyAlt);
+
+    ImGui::Columns(1, "pad4", false);
 
     if(sConfigChanged) {
         SIM_Config_SaveConfigFile(sConfig);

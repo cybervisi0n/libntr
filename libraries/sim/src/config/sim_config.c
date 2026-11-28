@@ -10,6 +10,7 @@
 #include <SDL2/SDL.h>
 
 #include <stdlib.h>
+#include "simulator/sim_ctrdg.h"
 
 #ifdef SDK_BUILD_PROSPERO
 #define SIM_CONFIG_FILE_PATH "/app0/sim_config.ini"
@@ -23,6 +24,8 @@ static const char * BoolToString(BOOL arg);
 static BOOL StringToBool(const char * str);
 static const char * ScreenLayoutTypeToString(SIM_config_screen_layout_type layout);
 static SIM_config_screen_layout_type StringToScreenLayoutType(const char * str);
+static const char * Slot2TypeToString(SIM_CTRDG_Slot2Type deviceType);
+static SIM_CTRDG_Slot2Type StringToSlot2Type(const char * str);
 
 
 static int IniHandler(void* user, const char* section, const char* name,
@@ -72,6 +75,17 @@ static int IniHandler(void* user, const char* section, const char* name,
                 pos += 2;
             }
         }
+    }
+    if(MATCH("General", "UseTouchCursor")) {
+        config->useTouchCursor = StringToBool(value);
+    }
+
+    if(MATCH("General", "Slot2Device")) {
+        config->slot2Type = StringToSlot2Type(value);
+    }
+
+    if(MATCH("General", "AgbRomFileName")) {
+        strncpy(config->agbRomFileName, value, SIM_CONFIG_AGB_ROM_FILE_NAME_LEN - 1);
     }
 
     // PAD
@@ -158,6 +172,57 @@ static int IniHandler(void* user, const char* section, const char* name,
     }
     if(MATCH("PAD", "SelectJoyKey")) {
         config->padSettings.selectJoyKey = atoi(value);
+    }
+    if(MATCH("PAD", "GUIJoyKey")) {
+        config->padSettings.guiJoyKey = atoi(value);
+    }
+    if(MATCH("PAD", "TouchCursorUpDownAxis")) {
+        config->padSettings.touchCursorUpDownAxis = atoi(value);
+    }
+    if(MATCH("PAD", "TouchCursorLeftRightAxis")) {
+        config->padSettings.touchCursorLeftRightAxis = atoi(value);
+    }
+    if(MATCH("PAD", "TouchJoyKey")) {
+        config->padSettings.touchJoyKey = atoi(value);
+    }
+    if(MATCH("PAD", "AJoyKeyAlt")) {
+        config->padSettings.aJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "BJoyKeyAlt")) {
+        config->padSettings.bJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "XJoyKeyAlt")) {
+        config->padSettings.xJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "YJoyKeyAlt")) {
+        config->padSettings.yJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "UpJoyKeyAlt")) {
+        config->padSettings.upJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "DownJoyKeyAlt")) {
+        config->padSettings.downJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "LeftJoyKeyAlt")) {
+        config->padSettings.leftJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "RightJoyKeyAlt")) {
+        config->padSettings.rightJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "LJoyKeyAlt")) {
+        config->padSettings.lJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "RJoyKeyAlt")) {
+        config->padSettings.rJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "StartJoyKeyAlt")) {
+        config->padSettings.startJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "SelectJoyKeyAlt")) {
+        config->padSettings.selectJoyKeyAlt = atoi(value);
+    }
+    if(MATCH("PAD", "GUIJoyKeyAlt")) {
+        config->padSettings.guiJoyKeyAlt = atoi(value);
     }
 
     //OS NVRAM
@@ -331,6 +396,34 @@ static SIM_config_screen_layout_type StringToScreenLayoutType(const char * str)
     return ret;
 }
 
+static const char * Slot2TypeToString(SIM_CTRDG_Slot2Type deviceType) {
+    const char * ret = "";
+    switch(deviceType) {
+        default:
+        case SIM_CTRDG_SLOT2TYPE_NOTHING:
+            ret = "Nothing";
+            break;
+        case SIM_CTRDG_SLOT2TYPE_AGBCARTRIDGE:
+            ret = "AgbCartridge";
+            break;
+    }
+
+    return ret;
+}
+
+static SIM_CTRDG_Slot2Type StringToSlot2Type(const char * str)
+{
+    SIM_CTRDG_Slot2Type ret = SIM_CTRDG_SLOT2TYPE_NOTHING;
+
+    if(strcmp(str, "AgbCartridge") == 0) {
+        ret = SIM_CTRDG_SLOT2TYPE_AGBCARTRIDGE;
+    } else {
+        ret = SIM_CTRDG_SLOT2TYPE_NOTHING;
+    }
+    
+    return ret;
+}
+
 
 
 // Loads the configuration file. If it does not exist, return false
@@ -342,10 +435,19 @@ BOOL SIM_Config_LoadConfigFile(SIM_config_type * aConfig)
 // Initialize a SIM_config_type to default values
 void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
 {
-#if defined(SDK_BUILD_NX) || defined(SDK_BUILD_PROSPERO)
+#if defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
+#ifdef SDK_BUILD_OUNCE
+    aConfig->internalResolutionScale = 10;
+#else
     aConfig->internalResolutionScale = 2;
+#endif
     aConfig->windowHeight = 1080;
     aConfig->windowWidth = 1920;
+    aConfig->screenLayout = SIM_CONFIG_SCREEN_LAYOUT_LARGE;
+#elif defined(SDK_BUILD_PROSPERO)
+    aConfig->internalResolutionScale = 10;
+    aConfig->windowHeight = 2160;
+    aConfig->windowWidth = 3840;
     aConfig->screenLayout = SIM_CONFIG_SCREEN_LAYOUT_LARGE;
 #else
     aConfig->internalResolutionScale = 10;
@@ -357,7 +459,14 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     aConfig->swapScreens = FALSE;
     aConfig->vsyncInterval = 1;
     aConfig->capFrameRate = TRUE;
-    aConfig->masterVolume = 127;
+    aConfig->masterVolume = 64;
+#if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
+    aConfig->useTouchCursor = TRUE;
+#else
+    aConfig->useTouchCursor = FALSE;
+#endif
+    aConfig->slot2Type = SIM_CTRDG_SLOT2TYPE_NOTHING;
+    memset(aConfig->agbRomFileName, 0, SIM_CONFIG_AGB_ROM_FILE_NAME_LEN);
 
     aConfig->padSettings.joyAxisDeadzone = 32767 / 4;
     aConfig->padSettings.aKey = SDLK_z;
@@ -379,7 +488,7 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     aConfig->padSettings.bJoyKey = 1;
     aConfig->padSettings.xJoyKey = 2;
     aConfig->padSettings.yJoyKey = 3;
-#ifdef SDK_BUILD_NX
+#if defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
     aConfig->padSettings.upJoyKey = 13;
     aConfig->padSettings.downJoyKey = 15;
     aConfig->padSettings.leftJoyKey = 12;
@@ -388,6 +497,7 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     aConfig->padSettings.rJoyKey = 7;
     aConfig->padSettings.startJoyKey = 10;
     aConfig->padSettings.selectJoyKey = 11;
+    aConfig->padSettings.guiJoyKey = 4;
 #else
     aConfig->padSettings.upJoyKey = SDL_HAT_UP | SIM_CONFIG_JOY_HAT_MASK;
     aConfig->padSettings.downJoyKey = SDL_HAT_DOWN | SIM_CONFIG_JOY_HAT_MASK;
@@ -397,6 +507,29 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     aConfig->padSettings.rJoyKey = 10;
     aConfig->padSettings.startJoyKey = 6;
     aConfig->padSettings.selectJoyKey = 4;
+    aConfig->padSettings.guiJoyKey = 7;
+#endif
+    aConfig->padSettings.aJoyKeyAlt = -1;
+    aConfig->padSettings.bJoyKeyAlt = -1;
+    aConfig->padSettings.xJoyKeyAlt = -1;
+    aConfig->padSettings.yJoyKeyAlt = -1;
+    aConfig->padSettings.upJoyKeyAlt = 1 | SIM_CONFIG_JOY_AXIS_MINUS_MASK;
+    aConfig->padSettings.downJoyKeyAlt = 1 | SIM_CONFIG_JOY_AXIS_PLUS_MASK;
+    aConfig->padSettings.leftJoyKeyAlt = 0 | SIM_CONFIG_JOY_AXIS_MINUS_MASK;
+    aConfig->padSettings.rightJoyKeyAlt = 0 | SIM_CONFIG_JOY_AXIS_PLUS_MASK;
+    aConfig->padSettings.lJoyKeyAlt = -1;
+    aConfig->padSettings.rJoyKeyAlt = -1;
+    aConfig->padSettings.startJoyKeyAlt = -1;
+    aConfig->padSettings.selectJoyKeyAlt = -1;
+    aConfig->padSettings.guiJoyKeyAlt = -1;
+
+    aConfig->padSettings.touchCursorUpDownAxis = 3;
+    aConfig->padSettings.touchCursorLeftRightAxis = 2;
+
+#if defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
+    aConfig->padSettings.touchJoyKey = 5;
+#else
+    aConfig->padSettings.touchJoyKey = 8;
 #endif
 
     // Set a random MAC address (with a nintendo prefix)
@@ -444,6 +577,10 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
                                                               aConfig->macAddr[3],
                                                               aConfig->macAddr[4],
                                                               aConfig->macAddr[5]);
+    fprintf(configFile, "UseTouchCursor=%s\n", BoolToString(aConfig->useTouchCursor));
+    const char * slot2String = Slot2TypeToString(aConfig->slot2Type);
+    fprintf(configFile, "Slot2Device=%s\n", slot2String);
+    fprintf(configFile, "AgbRomFileName=%s\n", aConfig->agbRomFileName);
     fprintf(configFile, "\n");
 
     fprintf(configFile, "[PAD]\n");
@@ -475,6 +612,23 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "RJoyKey=%d\n", aConfig->padSettings.rJoyKey);
     fprintf(configFile, "StartJoyKey=%d\n", aConfig->padSettings.startJoyKey);
     fprintf(configFile, "SelectJoyKey=%d\n", aConfig->padSettings.selectJoyKey);
+    fprintf(configFile, "GUIJoyKey=%d\n", aConfig->padSettings.guiJoyKey);
+    fprintf(configFile, "TouchCursorUpDownAxis=%d\n", aConfig->padSettings.touchCursorUpDownAxis);
+    fprintf(configFile, "TouchCursorLeftRightAxis=%d\n", aConfig->padSettings.touchCursorLeftRightAxis);
+    fprintf(configFile, "TouchJoyKey=%d\n", aConfig->padSettings.touchJoyKey);
+    fprintf(configFile, "AJoyKeyAlt=%d\n", aConfig->padSettings.aJoyKeyAlt);
+    fprintf(configFile, "BJoyKeyAlt=%d\n", aConfig->padSettings.bJoyKeyAlt);
+    fprintf(configFile, "XJoyKeyAlt=%d\n", aConfig->padSettings.xJoyKeyAlt);
+    fprintf(configFile, "YJoyKeyAlt=%d\n", aConfig->padSettings.yJoyKeyAlt);
+    fprintf(configFile, "UpJoyKeyAlt=%d\n", aConfig->padSettings.upJoyKeyAlt);
+    fprintf(configFile, "DownJoyKeyAlt=%d\n", aConfig->padSettings.downJoyKeyAlt);
+    fprintf(configFile, "LeftJoyKeyAlt=%d\n", aConfig->padSettings.leftJoyKeyAlt);
+    fprintf(configFile, "RightJoyKeyAlt=%d\n", aConfig->padSettings.rightJoyKeyAlt);
+    fprintf(configFile, "LJoyKeyAlt=%d\n", aConfig->padSettings.lJoyKeyAlt);
+    fprintf(configFile, "RJoyKeyAlt=%d\n", aConfig->padSettings.rJoyKeyAlt);
+    fprintf(configFile, "StartJoyKeyAlt=%d\n", aConfig->padSettings.startJoyKeyAlt);
+    fprintf(configFile, "SelectJoyKeyAlt=%d\n", aConfig->padSettings.selectJoyKeyAlt);
+    fprintf(configFile, "GUIJoyKeyAlt=%d\n", aConfig->padSettings.guiJoyKeyAlt);
     fprintf(configFile, "\n");
 
     fprintf(configFile, "[OSNVRAM]\n");

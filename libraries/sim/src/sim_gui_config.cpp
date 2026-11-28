@@ -5,8 +5,9 @@
 #include "simulator/config/sim_config.h"
 
 #include "gui_internal.hpp"
+#include "gui_utils.hpp"
 
-#include <array>
+#include <algorithm>
 #include <SDL2/SDL.h>
 
 namespace SIM::GUI {
@@ -16,6 +17,8 @@ static constexpr u8 MinMasterVolume = 0;
 static constexpr u8 MaxMasterVolume = 127;
 static constexpr u8 MinInternalRes = 1;
 static constexpr u8 MaxInternalRes = 20;
+
+static bool sInitialized = false;
 
 static SIM_config_type * sConfig;
 
@@ -31,19 +34,30 @@ static constexpr const char * VblankStrings[] = {
     "Every second V-Blank"
 };
 
+static constexpr const char * Slot2Strings[] = {
+    "Nothing",
+    "GBA Game"
+};
+
+static bool sPauseGameLogic = false;
+
 void AppConfigInit() {
     sConfig = SIM_GetConfigPtr();
+    sInitialized = true;
 }
 
-void AppConfigMain(bool *openState) {
+void AppConfigMain() {
+    if(!sInitialized) {
+        AppConfigInit();
+    }
     bool configChanged = false;
     int screenLayout = sConfig->screenLayout;
     bool swapScreens = sConfig->swapScreens;
     int vSyncInterval = sConfig->vsyncInterval;
     bool frameLimit = sConfig->capFrameRate;
     bool fullScreen = sConfig->fullScreen;
-    
-    ImGui::Begin("Config", openState);
+    bool touchCursor = sConfig->useTouchCursor;
+    int slot2Type = sConfig->slot2Type;
 
     ImGui::Text("Internal Resolution");
     if(ImGui::SliderScalar(" ", ImGuiDataType_U8, &sConfig->internalResolutionScale, &MinInternalRes, &MaxInternalRes, "%dx NDS")) {
@@ -73,7 +87,20 @@ void AppConfigMain(bool *openState) {
         configChanged = true;
     }
 
-    ImGui::End();
+    if(ImGui::Checkbox("Use touch cursor", &touchCursor)) {
+        configChanged = true;
+    }
+
+    #if 0
+    if(ImGui::Combo("Slot 2", &slot2Type, Slot2Strings, 2, 2)) {
+        configChanged = true;
+    }
+    #endif
+
+    ImGui::Checkbox("Pause Game Logic", &sPauseGameLogic);
+    SetGameLogicPaused(sPauseGameLogic);
+
+    //ImGui::End();
 
     if(configChanged) {
         sConfig->screenLayout = static_cast<SIM_config_screen_layout_type>(screenLayout);
@@ -89,6 +116,8 @@ void AppConfigMain(bool *openState) {
             SDL_GL_SetSwapInterval(vSyncInterval);
         }
         sConfig->capFrameRate = frameLimit;
+        sConfig->useTouchCursor = touchCursor;
+        sConfig->slot2Type = static_cast<SIM_CTRDG_Slot2Type>(slot2Type);
 
         SIM_Config_SaveConfigFile(sConfig);
     }

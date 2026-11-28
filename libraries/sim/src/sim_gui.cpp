@@ -1,11 +1,13 @@
 #include "simulator/sim.h"
 #include "simulator/sim_gui.hpp"
+#include <SDL2/SDL_events.h>
 
 #include "simulator/imgui/imgui.hpp"
 
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_sdl2.h"
 #include "gui_internal.hpp"
+#include "gui_utils.hpp"
 
 #if SIM_IMGUI_FILE_DIALOG_SUPPORT
 #include "ImGuiFileDialog.h"
@@ -18,24 +20,23 @@ static ImGuiContext * sImguiContext;
 static bool sEnabled = false;
 static bool sPauseGameLogic = false;
 static constexpr ImVec2 sButtonSize = {100, 20};
+static constexpr auto MaxWindowWidth = 400;
+static constexpr auto MaxWindowHeight = 600;
 
 static bool sShowAppConfig = false;
 static bool sShowAppPad = false;
 static bool sShowAppNet = false;
+static bool sShowAppDebug = false;
+static bool sShowAppInfo = false;
 static bool sShowImGuiDemo = false;
 static bool sShowWindowPrjSpecific = false;
 
 static std::function<void(std::string)> sFileDialogCallback = nullptr;
 
-void PrjMain(bool *) __attribute__((weak));
-
-void __attribute__((weak)) PrjMain(bool * openState) {
-    ImGui::OpenPopup("Application-Specific GUI");
-    if(ImGui::BeginPopupModal("Application-Specific GUI", openState, ImGuiWindowFlags_Modal | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
-        ImGui::Text("No application-specific GUI has been created for this application.");
-        ImGui::EndPopup();
-    }
+void __attribute__((weak)) PrjMain() {
+    ImGui::Text("No application-specific menu defined.");
 }
+void PrjMain() __attribute__((weak));
 
 void Init(SDL_Window * window, SDL_GLContext context) {
     sWindow = window;
@@ -43,41 +44,65 @@ void Init(SDL_Window * window, SDL_GLContext context) {
 
     sImguiContext = ImGui::CreateContext(NULL);
 
-    ImGuiIO igIO = ImGui::GetIO();
+    ImGuiIO& igIO = ImGui::GetIO();
 	igIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;       // Enable Keyboard Controls
+    igIO.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;       // Enable Gamepad Controls
 	igIO.DisplaySize.x = (float)(SIM_NDS_SCREEN_WIDTH*SIM_NDS_WINDOW_SCALE_FACTOR);
 	igIO.DisplaySize.y = (float)(SIM_NDS_SCREEN_HEIGHT*2*SIM_NDS_WINDOW_SCALE_FACTOR);
 
 
 
 	ImGui_ImplSDL2_InitForOpenGL(sWindow, sContext);
+    ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoFirst);
 	const char * glsl_version = "#version 420";
   	ImGui_ImplOpenGL3_Init(glsl_version);
 
     ImGui::StyleColorsDark(NULL);
+}
 
-    //ImFontAtlas::ImFontAtlas_AddFontDefault
-    //ioptr->Fonts.AddFontDefault(NULL);
+static void MainMenuTab(const char * title, void (*appFunc)(void)) {
+    if(ImGui::BeginTabItem(title)) {
+        if(appFunc) {
+            appFunc();
+        }
+        ImGui::EndTabItem();
+    }
 }
 
 void Main() {
     if(sEnabled) {
-        ImGui::Begin("libntr", &sEnabled);
+        u32 windowWidth = std::min<u32>(PercentXPx(0.5f), MaxWindowWidth);
+        u32 windowHeight = std::min<u32>(PercentYPx(0.75f), MaxWindowHeight);
+        
+        u32 windowX = CenteredXPx(windowWidth);
+        u32 windowY = CenteredYPx(windowHeight);
+        
+        
+        ImGui::SetNextWindowPos(ImVec2(static_cast<float>(windowX), static_cast<float>(windowY)));
+        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowWidth), static_cast<float>(windowHeight)));
+        ImGui::Begin("libntr menu", &sEnabled,
+            ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoMove |
+            ImGuiWindowFlags_NoCollapse |
+            ImGuiWindowFlags_NoTitleBar);
 
-        ImGui::Text("Git rev: %s", SIM_GetLibntrGitHash());
+        if(ImGui::BeginTabBar("mainTabBar", ImGuiTabBarFlags_FittingPolicyScroll)) {
+            MainMenuTab("Settings", AppConfigMain);
+            MainMenuTab("Controls", AppPadMain);
+            MainMenuTab("Multiplayer", AppNetMain);
+            MainMenuTab("Debug", AppDebugMain);
+            MainMenuTab("App", PrjMain);
+            MainMenuTab("Info", AppInfoMain);
+            if(ImGui::TabItemButton("Close Menu")) {
+                sEnabled = false;
+            }
+            
+            ImGui::EndTabBar();
+        }
 
-        float renderTimeMs = static_cast<float>(SIM_GetRenderFrameTime()) / 1000000.0f;
-        ImGui::Text("Render time: %.3fms", renderTimeMs);
-
-        float frameTimeMs = static_cast<float>(SIM_GetFullFrameTime()) / 1000000.0f;
-        ImGui::Text("%.0ffps", 1000.0f / frameTimeMs);
 
 
-        AppButton("Config", &sShowAppConfig, AppConfigInit, AppConfigMain);
-        AppButton("Input", &sShowAppPad, AppPadInit, AppPadMain);
-        AppButton("Multiplayer", &sShowAppNet, AppNetInit, AppNetMain);
-        AppButton("ImGui Demo", &sShowImGuiDemo, nullptr, ImGui::ShowDemoWindow);
-        AppButton("Application", &sShowWindowPrjSpecific, nullptr, PrjMain);
+        ImGui::End();
 
         #if SIM_IMGUI_FILE_DIALOG_SUPPORT
         if (ImGuiFileDialog::Instance()->Display("ChooseFileDlgKey", ImGuiWindowFlags_NoCollapse, ImVec2(200, 200))) {
@@ -95,10 +120,6 @@ void Main() {
           ImGuiFileDialog::Instance()->Close();
         }
         #endif
-
-        ImGui::Checkbox("Pause Game Logic", &sPauseGameLogic);
-
-        ImGui::End();
     }
 }
 
@@ -120,10 +141,16 @@ void NewFrame() {
     ImGui::NewFrame();
 }
 
-void ProcessEvent(SDL_Event * event) {
+bool ProcessEvent(SDL_Event * event) {
     if(sEnabled) {
-        ImGui_ImplSDL2_ProcessEvent(event);
+        if(event->type == SDL_JOYHATMOTION || event->type == SDL_JOYBUTTONDOWN || event->type == SDL_JOYBUTTONUP || event->type == SDL_JOYAXISMOTION) {
+            // Prevent further processing of joystick events when the GUI is open
+            return true;
+        }
+        return ImGui_ImplSDL2_ProcessEvent(event);
     }
+
+    return false;
 }
 
 void Render() {
@@ -145,6 +172,10 @@ void Enable() {
 
 bool IsGameLogicPaused() {
     return sPauseGameLogic;
+}
+
+void SetGameLogicPaused(bool paused) {
+    sPauseGameLogic = paused;
 }
 
 // Generic button to open another GUI applet

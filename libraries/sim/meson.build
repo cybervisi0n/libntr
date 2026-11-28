@@ -7,7 +7,7 @@ enet_lib = library('enet')
 
 if(build_target == 'linux' or build_target == 'win64')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2')
-elif(build_target == 'nx')
+elif(build_target == 'nx' or build_target == 'ounce')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: '/opt/devkitpro/portlibs/switch/lib/')
 elif(build_target == 'prospero')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: prospero_lib_dirs)
@@ -44,7 +44,7 @@ if(build_target == 'prospero')
             meson.get_compiler('cpp').find_library('SceAgc', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('SceAgcDriver', dirs: prospero_lib_dirs),
 
-            # OpenGL libraries
+            # OpenGL libraries (and vulkan, since Zink is a compatibility layer for vulkan)
             meson.get_compiler('cpp').find_library('blake3', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('compiler', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('gallium', dirs: prospero_lib_dirs),
@@ -61,13 +61,20 @@ if(build_target == 'prospero')
             meson.get_compiler('cpp').find_library('mesa', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('mesa_sse41', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('nir', dirs: prospero_lib_dirs),
-            meson.get_compiler('cpp').find_library('ps5_opengl_core33', dirs: prospero_lib_dirs),
-            meson.get_compiler('cpp').find_library('psbc.ps5', dirs: prospero_lib_dirs),
-            meson.get_compiler('cpp').find_library('softpipe', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('zink', dirs: prospero_lib_dirs),
             meson.get_compiler('cpp').find_library('vtn', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('EGL', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('z', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('vulkan_radeon', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('vulkan_lite_runtime', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('vulkan_instance', dirs: prospero_lib_dirs),
+            meson.get_compiler('cpp').find_library('vulkan_util', dirs: prospero_lib_dirs),
         ]
     )
     libsim_dependencies += prospero_libs
+
+    subproject('prospero-headers')
+    libsim_dependencies += dependency('prospero-headers')
 endif
 
 
@@ -116,19 +123,19 @@ if(get_option('tracy_enable') == true)
             static : true)
         libsim_dependencies += tracy
     endif
-    libsim_includes += subproject('tracy').get_variable('tracy_public_include_dirs')
     libsim_args += [
         '-DSDK_TRACY_ENABLE'
     ]
 endif
 
-if(build_target != 'prospero' and build_target != 'nx')
+if(build_target != 'prospero' and build_target != 'nx' and build_target != 'ounce')
     libsim_args += [
         '-DSIM_IMGUI_FILE_DIALOG_SUPPORT=1'
     ]
 else 
     libsim_args += [
-        '-DSIM_IMGUI_FILE_DIALOG_SUPPORT=0'
+        '-DSIM_IMGUI_FILE_DIALOG_SUPPORT=0',
+        '-DIMGUI_IMPL_OPENGL_LOADER_CUSTOM'
     ]
 endif
 
@@ -155,10 +162,17 @@ libnx_dep = declare_dependency(dependencies: [libnx_lib])
 libsim_dependencies += libnx_dep
 endif
 
+if(build_target == 'ounce')
+libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ounce', dirs: '/opt/devkitpro/libounce/lib/')])
+libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('glapi', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
+libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ouncevk', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
+libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ouncevk-gl', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
+endif
+
 libsim = library('sim',
     c_pch: nitro_pch,
     include_directories: [nitrosdk_includes, libsim_includes],
-    pic: build_target == 'nx',
+    pic: (build_target == 'nx' or build_target == 'ounce'),
     c_args: libsim_args,
     cpp_args: [libsim_args, '-O2', '-std=c++20'],
     sources: [libsim_srcs, fx_const_h, git_info_h],

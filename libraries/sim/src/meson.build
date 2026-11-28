@@ -15,6 +15,7 @@ libsim_srcs = files(
     'sim_assert.c',
     'sim_audio.cpp',
     'sim_crc32.c',
+    'sim_Ctrdg.cpp',
     'sim_debug.cpp',
     'sim_NitroMainThread.cpp',
     'sim_g2.cpp',
@@ -29,14 +30,19 @@ libsim_srcs = files(
     'sim_g3_Utilities.cpp',
     'sim_gui.cpp',
     'sim_gui_config.cpp',
+	'sim_gui_debug.cpp',
+	'sim_gui_info.cpp',
     'sim_gui_net.cpp',
     'sim_gui_pad.cpp',
+    'sim_gui_utils.cpp',
+    'sim_Input.cpp',
     'sim_main.cpp',
     'sim_net.cpp',
     'sim_RenderContextManager.cpp',
     'sim_RomExtractor.cpp',
     'sim_screenquads.cpp',
     'sim_shaders.cpp',
+    'sim_TouchCursor.cpp',
     'sim_vars.c'
 )
 
@@ -44,10 +50,6 @@ if(build_target == 'linux' or build_target == 'win64')
 libsim_srcs += files('glad.c')
 endif
 
-if(build_target == 'prospero')
-libsim_srcs += files('ps5_heap.cpp')
-endif
-
-if(build_target != 'prospero' and build_target != 'nx')
+if(build_target != 'prospero' and build_target != 'nx' and build_target != 'ounce')
 libsim_srcs += files('ImGuiFileDialog/ImGuiFileDialog.cpp')
 endif
