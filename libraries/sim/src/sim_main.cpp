@@ -36,6 +36,7 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_gui.hpp>
 #include <simulator/sim_RenderContextManager.hpp>
 #include <simulator/sim_NitroMainThread.hpp>
+#include <simulator/sim_Ctrdg.hpp>
 #include "sim_TouchCursor.hpp"
 #include "sim_ShaderCompiler.hpp"
 
@@ -1213,6 +1214,8 @@ int main(int argc, char *argv[]) {
 #endif
 
   SIM::G3::GetGlobalState().Init();
+
+  SIM::GetCtrdg().Init();
 
   SIM_RenderInit(NULL);
   SIM::G3::GetGlobalState().InitGlRenderer();

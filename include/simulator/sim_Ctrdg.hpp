@@ -6,6 +6,9 @@
 #include <nitro/types.h>
 #include <nitro/fx/fx.h>
 
+#include <string>
+#include <vector>
+
 namespace SIM {
 
 class CTRDG {
@@ -27,11 +30,16 @@ class CTRDG {
 
   void Init();
   inline Slot2Type GetSlot2Device() { return mSlot2Device; }
+  inline const std::vector<std::string>& GetAvailableAgbRoms() { return mAvailableAgbRoms; }
+  inline const std::string& GetCurrentAgbRom() { return mCurrentAgbRom; }
   void SetSlot2Device(Slot2Type device);
+  void SetCurrentAgbRom(const std::string& fileName) { mCurrentAgbRom = fileName; }
 
 
  private:
   Slot2Type mSlot2Device = Slot2Type::Nothing;
+  std::vector<std::string> mAvailableAgbRoms = {};
+  std::string mCurrentAgbRom = {};
 };
 
 CTRDG& GetCtrdg();
