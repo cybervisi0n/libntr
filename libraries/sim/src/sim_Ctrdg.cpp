@@ -18,13 +18,18 @@ static constexpr auto Separator =
 #endif
 ;
 
+#ifdef SDK_BUILD_PROSPERO
+static constexpr auto CtrdgDirName = "/app0/ctrdg";
+#else
 static constexpr auto CtrdgDirName = "ctrdg";
+#endif
 
 static constexpr auto AgbGameCodeOffset = 0xAC;
 
 static constexpr auto AgbRomStartAddress = 0x8000000;
 static constexpr auto AgbBackupStartAddress = 0xA000000;
 static constexpr auto AgbBackupEndAddress = AgbBackupStartAddress + (64 * 1024);
+static constexpr auto AgbFlashSectorSize = 1024 * 4;
 
 static CTRDG sCtrdgInstance;
 
@@ -105,6 +110,22 @@ int CTRDG::ReadAgbFlash(u32 offset, void * dest, u32 length) {
     return bytesRead;
 }
 
+bool CTRDG::WriteAgbFlashSector(u16 sector, void * src) {
+    std::string agbFlashFilePath = std::string(CtrdgDirName) + std::string(Separator) + mCurrentAgbRom.substr(0, mCurrentAgbRom.size()-3) + "sav";
+    FILE * agbFlashFilePtr = fopen(agbFlashFilePath.c_str(), "ab");
+
+    if(agbFlashFilePtr == nullptr) {
+        return false;
+    }
+
+    u32 offset = sector * AgbFlashSectorSize;
+    fseek(agbFlashFilePtr, offset, SEEK_SET);
+    int bytesWritten = fwrite(src, AgbFlashSectorSize, 1, agbFlashFilePtr);
+    fclose(agbFlashFilePtr);
+
+    return bytesWritten > 0;
+}
+
 u32 CTRDG::GetAgbGameCode() {
     u32 gameCode = 0;
 
@@ -136,4 +157,8 @@ BOOL SIM_CTRDG_Copy(const uPtr src, void * dest, u32 size) {
 void SIM_CTRDG_ReadAgbFlash(u16 sector, u32 offset, void * dest, u32 size) {
     u32 flashOffset = (sector * 4 * 1024) + offset;
     SIM::GetCtrdg().ReadAgbFlash(flashOffset, dest, size);
+}
+
+BOOL SIM_CTRDG_WriteAgbFlashSector(u16 sector, void * src) {
+    return SIM::GetCtrdg().WriteAgbFlashSector(sector, src);
 }
