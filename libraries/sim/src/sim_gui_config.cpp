@@ -1,8 +1,10 @@
 #include "simulator/sim.h"
+#include "simulator/sim_Ctrdg.hpp"
 #include "simulator/sim_gui.hpp"
 
 #include "simulator/imgui/imgui.hpp"
 #include "simulator/config/sim_config.h"
+#include "simulator/sim_ctrdg.h"
 
 #include "gui_internal.hpp"
 #include "gui_utils.hpp"
@@ -17,6 +19,8 @@ static constexpr u8 MinMasterVolume = 0;
 static constexpr u8 MaxMasterVolume = 127;
 static constexpr u8 MinInternalRes = 1;
 static constexpr u8 MaxInternalRes = 20;
+
+static int agbRomIndex = 0;
 
 static bool sInitialized = false;
 
@@ -91,11 +95,30 @@ void AppConfigMain() {
         configChanged = true;
     }
 
-    #if 0
     if(ImGui::Combo("Slot 2", &slot2Type, Slot2Strings, 2, 2)) {
         configChanged = true;
     }
-    #endif
+
+    if(slot2Type == SIM_CTRDG_SLOT2TYPE_AGBCARTRIDGE) {
+        auto& ctrdg = SIM::GetCtrdg();
+        const auto& agbRoms = ctrdg.GetAvailableAgbRoms();
+
+        if(agbRoms.size() > 0) {
+
+            if(ImGui::BeginCombo("GBA ROM", ctrdg.GetCurrentAgbRom().c_str())) {
+                for(size_t i=0; i < agbRoms.size(); i++) {
+                    if (ImGui::Selectable(agbRoms[i].c_str(), agbRoms[i] == ctrdg.GetCurrentAgbRom())) {
+                        configChanged = true;
+                        ctrdg.SetCurrentAgbRom(agbRoms[i]);
+                    }
+                }
+
+                ImGui::EndCombo();
+            }
+        } else {
+            ImGui::Text("No GBA ROMs found.\nPlace ROMs (.gba) with their saves (.sav) \nin the ctrdg/ folder.");
+        }
+    }
 
     ImGui::Checkbox("Pause Game Logic", &sPauseGameLogic);
     SetGameLogicPaused(sPauseGameLogic);
@@ -118,6 +141,7 @@ void AppConfigMain() {
         sConfig->capFrameRate = frameLimit;
         sConfig->useTouchCursor = touchCursor;
         sConfig->slot2Type = static_cast<SIM_CTRDG_Slot2Type>(slot2Type);
+        strncpy(sConfig->agbRomFileName, SIM::GetCtrdg().GetCurrentAgbRom().c_str(), SIM_CONFIG_AGB_ROM_FILE_NAME_LEN - 1);
 
         SIM_Config_SaveConfigFile(sConfig);
     }

@@ -36,8 +36,9 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_gui.hpp>
 #include <simulator/sim_RenderContextManager.hpp>
 #include <simulator/sim_NitroMainThread.hpp>
+#include <simulator/sim_Ctrdg.hpp>
 #include "sim_TouchCursor.hpp"
-#include "sim_internal.hpp"
+#include "sim_ShaderCompiler.hpp"
 
 #include <math.h>
 #include <time.h>
@@ -482,15 +483,15 @@ void *SIM_RenderInit(void *arg) {
 
   // Setup G3 Shader Program
   g3shaderProgramID = glCreateProgram();
-  CompileVertexShader(myVertexShader, SIM::G3VertexShader);
-  CompileFragmentShader(myFragmentShader, SIM::G3FragmentShader);
-  LinkShader(g3shaderProgramID, myVertexShader, myFragmentShader);
+  SIM::CompileVertexShader(myVertexShader, SIM::G3VertexShader);
+  SIM::CompileFragmentShader(myFragmentShader, SIM::G3FragmentShader);
+  SIM::LinkShader(g3shaderProgramID, myVertexShader, myFragmentShader);
 
   // Setup G2 Shader Program
   g2shaderProgramID = glCreateProgram();
-  CompileVertexShader(g2VertexShader, SIM::G2VertexShader);
-  CompileFragmentShader(g2FragmentShader, SIM::G2FragmentShader);
-  LinkShader(g2shaderProgramID, g2VertexShader, g2FragmentShader);
+  SIM::CompileVertexShader(g2VertexShader, SIM::G2VertexShader);
+  SIM::CompileFragmentShader(g2FragmentShader, SIM::G2FragmentShader);
+  SIM::LinkShader(g2shaderProgramID, g2VertexShader, g2FragmentShader);
 
   GLint texUnitLoc = glGetUniformLocation(g2shaderProgramID, "myTexture");
   glProgramUniform1i(g2shaderProgramID, texUnitLoc, 0);
@@ -1213,6 +1214,8 @@ int main(int argc, char *argv[]) {
 #endif
 
   SIM::G3::GetGlobalState().Init();
+
+  SIM::GetCtrdg().Init();
 
   SIM_RenderInit(NULL);
   SIM::G3::GetGlobalState().InitGlRenderer();

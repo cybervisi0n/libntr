@@ -2,7 +2,7 @@
 
 #include "simulator/sim.h"
 #include "simulator/sim_opengl.h"
-#include "sim_internal.hpp"
+#include "sim_ShaderCompiler.hpp"
 
 #include <SDL2/SDL.h>
 
