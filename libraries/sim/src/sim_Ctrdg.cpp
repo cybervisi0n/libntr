@@ -42,6 +42,8 @@ void CTRDG::Init() {
     }
 
     mCurrentAgbRom = simConfig->agbRomFileName;
+
+    mSlot2Device = static_cast<Slot2Type>(simConfig->slot2Type);
 }
 
 
@@ -49,4 +51,9 @@ CTRDG& GetCtrdg() {
     return sCtrdgInstance;
 }
 
+}
+
+// C APIs
+SIM_CTRDG_Slot2Type SIM_CTRDG_GetSlot2Device() {
+    return static_cast<SIM_CTRDG_Slot2Type>(SIM::GetCtrdg().GetSlot2Device());
 }

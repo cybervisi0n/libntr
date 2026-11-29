@@ -4,6 +4,10 @@
 
 #include <nitro/os/ARM9/cache.h>
 
+#ifdef SDK_PORT
+#include <simulator/sim_ctrdg.h>
+#endif
+
 CTRDGWork CTRDGi_Work;
 
 static BOOL CTRDGi_EnableFlag = FALSE;
@@ -83,6 +87,9 @@ BOOL CTRDG_IsOptionCartridge (void)
 
 BOOL CTRDGi_IsAgbCartridgeAtInit (void)
 {
+	#ifdef SDK_PORT
+	return (SIM_CTRDG_GetSlot2Device() == SIM_CTRDG_SLOT2TYPE_AGBCARTRIDGE);
+	#endif
 	CTRDGModuleInfo *cip = CTRDGi_GetModuleInfoAddr();
 	return cip->isAgbCartridge;
 }
@@ -170,6 +177,9 @@ BOOL CTRDG_IsOptionCartridgePulledOut (void)
 
 BOOL CTRDG_IsExisting (void)
 {
+	#ifdef SDK_PORT
+	return (SIM_CTRDG_GetSlot2Device() != SIM_CTRDG_SLOT2TYPE_NOTHING);
+	#endif
 	#if (SDK_VERSION_MAJOR == 5) && defined(SDK_TWLLTD)
 	return FALSE;
 	#endif

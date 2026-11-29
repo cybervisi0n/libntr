@@ -19,6 +19,8 @@ typedef enum {
 extern "C" {
 #endif
 
+SIM_CTRDG_Slot2Type SIM_CTRDG_GetSlot2Device();
+
 
 
 #ifdef __cplusplus
