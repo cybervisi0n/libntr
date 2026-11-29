@@ -22,6 +22,10 @@ static constexpr auto CtrdgDirName = "ctrdg";
 
 static constexpr auto AgbGameCodeOffset = 0xAC;
 
+static constexpr auto AgbRomStartAddress = 0x8000000;
+static constexpr auto AgbBackupStartAddress = 0xA000000;
+static constexpr auto AgbBackupEndAddress = AgbBackupStartAddress + (64 * 1024);
+
 static CTRDG sCtrdgInstance;
 
 CTRDG::CTRDG() {}
@@ -49,7 +53,31 @@ void CTRDG::Init() {
     mSlot2Device = static_cast<Slot2Type>(simConfig->slot2Type);
 }
 
-int CTRDG::ReadFromAgbRom(u32 offset, void * buffer, u32 length) {
+bool CTRDG::Copy(const uPtr src, void * dest, u32 size) {
+    bool result = false;
+    switch(mSlot2Device) {
+        default:
+        case Slot2Type::Nothing:
+            break;
+        case Slot2Type::AgbCartridge: {
+            if(src >= AgbRomStartAddress && src < AgbBackupStartAddress) {
+                u32 agbRomOffset = src - AgbRomStartAddress;
+                if(ReadAgbRom(agbRomOffset, dest, size)) {
+                    result = true;
+                }
+            } else if(src >= AgbBackupStartAddress && src < AgbBackupEndAddress) {
+                u32 agbFlashOffset = src - AgbBackupStartAddress;
+                if(ReadAgbFlash(agbFlashOffset, dest, size)) {
+                    result = true;
+                }
+            }
+        } break;
+        
+    }
+    return result;
+}
+
+int CTRDG::ReadAgbRom(u32 offset, void * buffer, u32 length) {
     std::string agbFilePath = std::string(CtrdgDirName) + std::string(Separator) + mCurrentAgbRom;
     FILE * agbRomFilePtr = fopen(agbFilePath.c_str(), "rb");
 
@@ -63,10 +91,24 @@ int CTRDG::ReadFromAgbRom(u32 offset, void * buffer, u32 length) {
     return bytesRead;
 }
 
+int CTRDG::ReadAgbFlash(u32 offset, void * dest, u32 length) {
+    std::string agbFlashFilePath = std::string(CtrdgDirName) + std::string(Separator) + mCurrentAgbRom.substr(0, mCurrentAgbRom.size()-3) + "sav";
+    FILE * agbFlashFilePtr = fopen(agbFlashFilePath.c_str(), "rb");
+
+    if(agbFlashFilePtr == nullptr) {
+        return 0;
+    }
+
+    fseek(agbFlashFilePtr, offset, SEEK_SET);
+    int bytesRead = fread(dest, 1, length, agbFlashFilePtr);
+    fclose(agbFlashFilePtr);
+    return bytesRead;
+}
+
 u32 CTRDG::GetAgbGameCode() {
     u32 gameCode = 0;
 
-    ReadFromAgbRom(AgbGameCodeOffset, &gameCode, sizeof(u32));
+    ReadAgbRom(AgbGameCodeOffset, &gameCode, sizeof(u32));
 
     return gameCode;
 }
@@ -85,4 +127,13 @@ SIM_CTRDG_Slot2Type SIM_CTRDG_GetSlot2Device() {
 
 u32 SIM_CTRDG_GetAgbGameCode() {
     return SIM::GetCtrdg().GetAgbGameCode();
+}
+
+BOOL SIM_CTRDG_Copy(const uPtr src, void * dest, u32 size) {
+    return SIM::GetCtrdg().Copy(src, dest, size);
+}
+
+void SIM_CTRDG_ReadAgbFlash(u16 sector, u32 offset, void * dest, u32 size) {
+    u32 flashOffset = (sector * 4 * 1024) + offset;
+    SIM::GetCtrdg().ReadAgbFlash(flashOffset, dest, size);
 }

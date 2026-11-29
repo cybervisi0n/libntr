@@ -333,6 +333,12 @@ BOOL CTRDGi_CopyCommon (u32 dmaNo, const void *src, void *dest, u32 size, u32 fo
 		DC_FlushRange(dest, size);
 	}
 
+	#ifdef SDK_PORT
+	BOOL success = SIM_CTRDG_Copy((const uPtr)src, dest, size);
+	if(!success) {
+		return FALSE;
+	}
+	#else
 	switch (forwardType) {
 	case CTRDGi_FORWARD_DMA16:
 		MI_DmaCopy16(dmaNo, src, dest, size);
@@ -358,6 +364,7 @@ BOOL CTRDGi_CopyCommon (u32 dmaNo, const void *src, void *dest, u32 size, u32 fo
 	}
 	break;
 	}
+	#endif
 
 	(void)OS_UnLockCartridge(CTRDGi_Work.lockID);
 

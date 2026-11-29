@@ -1,5 +1,9 @@
 #include <nitro.h>
 
+#ifdef SDK_PORT
+#include <simulator/sim_ctrdg.h>
+#endif
+
 u32 CTRDGi_ReadAgbFlashCore(CTRDGTaskInfo *arg);
 u32 CTRDGi_VerifyAgbFlashCore(CTRDGTaskInfo *arg);
 u32 CTRDGi_WriteAndVerifyAgbFlashSectorCore(CTRDGTaskInfo *arg);
@@ -268,6 +272,11 @@ void CTRDG_ReadAgbFlash (u16 sec_num, u32 offset, u8 *dst, u32 size)
 	p.offset = offset;
 	p.dst = dst;
 	p.size = size;
+
+	#ifdef SDK_PORT
+	SIM_CTRDG_ReadAgbFlash(sec_num, offset, dst, size);
+	return;
+	#endif
 
 	(void)CTRDGi_ReadAgbFlashCore(&p);
 }

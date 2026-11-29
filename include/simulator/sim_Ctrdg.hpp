@@ -29,6 +29,10 @@ class CTRDG {
   ~CTRDG();
 
   void Init();
+  bool Copy(const uPtr src, void * dest, u32 size);
+  int ReadAgbRom(u32 offset, void * buffer, u32 length);
+  int ReadAgbFlash(u32 offset, void * dest, u32 length);
+
   inline Slot2Type GetSlot2Device() { return mSlot2Device; }
   inline const std::vector<std::string>& GetAvailableAgbRoms() { return mAvailableAgbRoms; }
   inline const std::string& GetCurrentAgbRom() { return mCurrentAgbRom; }
@@ -38,7 +42,6 @@ class CTRDG {
 
 
  private:
-  int ReadFromAgbRom(u32 offset, void * buffer, u32 length);
   Slot2Type mSlot2Device = Slot2Type::Nothing;
   std::vector<std::string> mAvailableAgbRoms = {};
   std::string mCurrentAgbRom = {};
