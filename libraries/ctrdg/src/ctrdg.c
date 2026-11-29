@@ -99,7 +99,12 @@ u32 CTRDG_GetAgbGameCode (void)
 	u32 retval = FALSE;
 
 	if (CTRDG_IsExisting()) {
+		#ifdef SDK_PORT
+		// Call the SIM API which reads the game code from the rom file's header
+		return SIM_CTRDG_GetAgbGameCode();
+		#else
 		retval = CTRDGi_GetAgbGameCodeAtInit();
+		#endif
 	}
 
 	return retval;

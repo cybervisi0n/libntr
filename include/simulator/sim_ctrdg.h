@@ -3,6 +3,8 @@
 
 // sim_ctrdg.h : C APIs for SIM_CTRDG ( Slot 2 )
 
+#include <nitro/types.h>
+
 // TODO: Migrate SIM_Config to c++ so there doesnt need to be a C copy of this enum
 typedef enum {
     SIM_CTRDG_SLOT2TYPE_NOTHING,
@@ -20,6 +22,7 @@ extern "C" {
 #endif
 
 SIM_CTRDG_Slot2Type SIM_CTRDG_GetSlot2Device();
+u32 SIM_CTRDG_GetAgbGameCode();
 
 
 

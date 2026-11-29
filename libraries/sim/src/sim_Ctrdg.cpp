@@ -3,6 +3,7 @@
 #include "simulator/sim.h"
 #include "simulator/config/sim_config.h"
 
+#include <cstdio>
 #include <filesystem>
 
 namespace fs = std::filesystem;
@@ -18,6 +19,8 @@ static constexpr auto Separator =
 ;
 
 static constexpr auto CtrdgDirName = "ctrdg";
+
+static constexpr auto AgbGameCodeOffset = 0xAC;
 
 static CTRDG sCtrdgInstance;
 
@@ -46,6 +49,28 @@ void CTRDG::Init() {
     mSlot2Device = static_cast<Slot2Type>(simConfig->slot2Type);
 }
 
+int CTRDG::ReadFromAgbRom(u32 offset, void * buffer, u32 length) {
+    std::string agbFilePath = std::string(CtrdgDirName) + std::string(Separator) + mCurrentAgbRom;
+    FILE * agbRomFilePtr = fopen(agbFilePath.c_str(), "rb");
+
+    if(agbRomFilePtr == nullptr) {
+        return 0;
+    }
+
+    fseek(agbRomFilePtr, offset, SEEK_SET);
+    int bytesRead = fread(buffer, 1, length, agbRomFilePtr);
+    fclose(agbRomFilePtr);
+    return bytesRead;
+}
+
+u32 CTRDG::GetAgbGameCode() {
+    u32 gameCode = 0;
+
+    ReadFromAgbRom(AgbGameCodeOffset, &gameCode, sizeof(u32));
+
+    return gameCode;
+}
+
 
 CTRDG& GetCtrdg() {
     return sCtrdgInstance;
@@ -56,4 +81,8 @@ CTRDG& GetCtrdg() {
 // C APIs
 SIM_CTRDG_Slot2Type SIM_CTRDG_GetSlot2Device() {
     return static_cast<SIM_CTRDG_Slot2Type>(SIM::GetCtrdg().GetSlot2Device());
+}
+
+u32 SIM_CTRDG_GetAgbGameCode() {
+    return SIM::GetCtrdg().GetAgbGameCode();
 }
