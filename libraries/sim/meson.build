@@ -181,8 +181,11 @@ libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c')
 libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ouncevk-gl', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
 endif
 
+
+libsim_cpp_args = libsim_args
+
 if(build_target != 'orbis')
-libsim_args += [
+libsim_cpp_args += [
     '-std=c++20'
 ]
 endif
@@ -192,7 +195,7 @@ libsim = library('sim',
     include_directories: [nitrosdk_includes, libsim_includes],
     pic: (build_target == 'nx' or build_target == 'ounce'),
     c_args: libsim_args,
-    cpp_args: [libsim_args, '-O2'],
+    cpp_args: [libsim_cpp_args, '-O2'],
     sources: [libsim_srcs, fx_const_h, git_info_h],
     dependencies: libsim_dependencies,
     native: (build_target == 'linux' or build_target == 'win64')
