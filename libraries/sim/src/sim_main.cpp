@@ -293,6 +293,15 @@ void SIM_SetInternalResolutionAfterRender(int internalRes) {
   sPendingInternalRes = internalRes;
 }
 
+#ifdef SDK_BUILD_ORBIS
+namespace SIM::GUI {
+bool IsGameLogicPaused() {
+  return false;
+}
+}
+
+#endif
+
 void *SIM_RenderInit(void *arg) {
 
   SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER |
@@ -510,7 +519,9 @@ void *SIM_RenderInit(void *arg) {
   SDL_GL_SwapWindow(window);
 
   // Setup ImGui
+  #ifndef SDK_BUILD_ORBIS
   SIM::GUI::Init(window, context);
+  #endif
 
   #ifdef SDK_BUILD_PROSPERO
   sceSystemServiceHideSplashScreen();
@@ -952,11 +963,10 @@ void *SIM_Render(void *arg) {
 
     SIM::Input::Process();
 
-    // PROSPERO_TODO
-    //#if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_NX) && !defined(SDK_BUILD_OUNCE)
+    #ifndef SDK_BUILD_ORBIS
     SIM::GUI::NewFrame();
     SIM::GUI::Main();
-    //#endif
+    #endif
 
     memset(bgtex, 0,
            sizeof(u8) * 4 * SIM_NDS_SCREEN_WIDTH * SIM_NDS_SCREEN_HEIGHT * 2);
@@ -996,10 +1006,9 @@ void *SIM_Render(void *arg) {
     s_HW_INTR_CHECK_BUF |= 1;
     *((u32 *)HW_VBLANK_COUNT_BUF) = *((u32 *)HW_VBLANK_COUNT_BUF) + 1;
 
-    // PROSPERO_TODO
-    //#if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_NX) && !defined(SDK_BUILD_OUNCE)
+    #ifndef SDK_BUILD_ORBIS
     SIM::GUI::Render();
-    //#endif
+    #endif
 
     // Calculate frametime
     struct timespec curTime;

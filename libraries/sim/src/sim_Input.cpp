@@ -155,7 +155,9 @@ void Process() {
   // Check Joysticks
   if (sSDLJoystick == NULL && SDL_NumJoysticks() >= 1) {
     sSDLJoystick = SDL_JoystickOpen(0);
+    #ifndef SDK_BUILD_ORBIS
     ImGui_ImplSDL2_SetGamepadMode(ImGui_ImplSDL2_GamepadMode_AutoFirst);
+    #endif
 
     sNumAxes = SDL_JoystickNumAxes(sSDLJoystick);
 
@@ -200,24 +202,22 @@ void Process() {
   SDL_GetWindowSizeInPixels(SIM_GetSDLWindow(), &windowWidth, &windowHeight);
   #endif
   while (SDL_PollEvent(&Event)) {
+    #ifndef SDK_BUILD_ORBIS
     if(SIM::GUI::ProcessEvent(&Event) && Event.type != SDL_WINDOWEVENT) {
       // Check for GUI keys to toggle gui and skip the rest of the key handling
 
       if(Event.type == SDL_KEYDOWN && (Event.key.keysym.sym == simConfig->padSettings.guiKey || Event.key.keysym.sym == SDLK_F1)) {
-        #ifndef SDK_BUILD_ORBIS
         SIM::GUI::Toggle();
-        #endif
       }
 
       if(Event.type == SDL_JOYBUTTONDOWN && 
         (Event.jbutton.button == simConfig->padSettings.guiJoyKey || Event.jbutton.button == simConfig->padSettings.guiJoyKeyAlt)) {
-        #ifndef SDK_BUILD_ORBIS
         SIM::GUI::Toggle();
-        #endif
       }
 
       continue;
     }
+    #endif
 
     if (Event.type == SDL_WINDOWEVENT) {
       switch (Event.window.event) {
