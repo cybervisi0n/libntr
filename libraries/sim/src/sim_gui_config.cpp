@@ -69,9 +69,11 @@ void AppConfigMain() {
         SIM_SetInternalResolutionAfterRender(sConfig->internalResolutionScale);
     }
 
+    #if defined(SDK_BUILD_LINUX) || defined(SDK_BUILD_WIN64)
     if(ImGui::Checkbox("Fullscreen", &fullScreen)) {
         configChanged = true;
     }
+    #endif
 
     if(ImGui::Combo("Layout", &screenLayout, ScreenLayoutStrings, 3, 3)) {
         configChanged = true;
@@ -129,11 +131,13 @@ void AppConfigMain() {
         sConfig->screenLayout = static_cast<SIM_config_screen_layout_type>(screenLayout);
         sConfig->swapScreens = swapScreens;
         sConfig->fullScreen = fullScreen;
+        #if defined(SDK_BUILD_LINUX) || defined(SDK_BUILD_WIN64)
         if(sConfig->fullScreen) {
             SDL_SetWindowFullscreen(SIM_GetSDLWindow(), SDL_WINDOW_FULLSCREEN_DESKTOP);
         } else {
             SDL_SetWindowFullscreen(SIM_GetSDLWindow(), 0);
         }
+        #endif
         sConfig->vsyncInterval = vSyncInterval;
         if(vSyncInterval != SDL_GL_GetSwapInterval()) {
             SDL_GL_SetSwapInterval(vSyncInterval);

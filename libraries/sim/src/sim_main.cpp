@@ -377,9 +377,11 @@ void *SIM_RenderInit(void *arg) {
 
   SIM::InitRenderContextManager(window, context);
 
+  #if defined(SDK_BUILD_LINUX) || defined(SDK_BUILD_WIN64)
   if(s_SIM_config.fullScreen) {
     SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
   }
+  #endif
 
   #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
   //OpenGL is static linked on PS5
