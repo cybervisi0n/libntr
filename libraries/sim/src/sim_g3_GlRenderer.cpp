@@ -32,6 +32,7 @@ GlRenderer::GlRenderer() {}
 GlRenderer::~GlRenderer() {}
 
 void GlRenderer::Init() {
+#ifndef SDK_BUILD_ORBIS
     glGenVertexArrays(1, &mVertexArray);
     glBindVertexArray(mVertexArray);
 
@@ -50,9 +51,11 @@ void GlRenderer::Init() {
     glDisableVertexAttribArray(0);
     glDisableVertexAttribArray(1);
     glDisableVertexAttribArray(2);
+#endif
 }
 
 void GlRenderer::Draw(std::shared_ptr<DrawCall> drawCall) {
+    #ifndef SDK_BUILD_ORBIS
     size_t vertsCount = drawCall->GetRenderVertsCount();
     if( vertsCount != 0 )
     {
@@ -123,6 +126,7 @@ void GlRenderer::Draw(std::shared_ptr<DrawCall> drawCall) {
 
         glDrawArrays(GL_TRIANGLES, 0, vertsCount);
     }
+    #endif
 }
 
 }

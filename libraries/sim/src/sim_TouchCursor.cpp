@@ -32,6 +32,7 @@ void TouchCursor::DeltaY(int y) {
 }
 
 void TouchCursor::Init() {
+    #ifndef SDK_BUILD_ORBIS
     glGenVertexArrays(1, &mVertexArray);
     glBindVertexArray(mVertexArray);
 
@@ -52,6 +53,7 @@ void TouchCursor::Init() {
     CompileVertexShader(mVertexShader, CursorVertexShader);
     CompileFragmentShader(mFragmentShader, CursorFragmentShader);
     LinkShader(mShaderProgramId, mVertexShader, mFragmentShader);
+    #endif
 }
 
 void TouchCursor::Draw() {
@@ -84,7 +86,9 @@ void TouchCursor::Draw() {
     int windowWidth = 0;
     int windowHeight = 0;
 
+    #ifndef SDK_BUILD_ORBIS
     SDL_GetWindowSizeInPixels(sdlWindow, &windowWidth, &windowHeight);
+    #endif
 
     float cursorDeltaX = ((float)CursorSizePixels / windowWidth);
     float cursorDeltaY = ((float)CursorSizePixels / windowHeight);
@@ -135,6 +139,7 @@ void TouchCursor::Draw() {
         0.5f,
     };
 
+    #ifndef SDK_BUILD_ORBIS
     glUseProgram(mShaderProgramId);
     glBindVertexArray(mVertexArray);
     glBindBuffer(GL_ARRAY_BUFFER, mVertexBuffer);
@@ -142,6 +147,7 @@ void TouchCursor::Draw() {
     glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * 6, cursorVerts, GL_STATIC_DRAW);
 
     glDrawArrays(GL_TRIANGLES, 0, 6);
+    #endif
 }
 
 

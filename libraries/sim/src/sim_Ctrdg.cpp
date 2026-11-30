@@ -41,7 +41,7 @@ void CTRDG::Init() {
     auto * simConfig = SIM_GetConfigPtr();
 
     // PROSPERO_TODO: std::filesystem is not working well on prospero
-    #ifndef SDK_BUILD_PROSPERO
+    #if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO)
     fs::path agbRomPath = fs::current_path().string() + Separator + CtrdgDirName;
 
     if (!fs::exists(agbRomPath)) {

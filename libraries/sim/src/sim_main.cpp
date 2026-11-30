@@ -227,6 +227,7 @@ static void DrawScreenQuad() {
 #ifdef SDK_TRACY_ENABLE
   TracyCZone(ctx, 1);
 #endif
+#ifndef SDK_BUILD_ORBIS
   glBindVertexArray(g2vertexArray);
   glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);
   SIM::G3::RenderVertex *quadArray = SIM::GetScreenQuadArray(s_SIM_config.screenLayout,
@@ -245,6 +246,7 @@ static void DrawScreenQuad() {
                         (void *)offsetof(SIM::G3::RenderVertex, s));
 
   glDrawArrays(GL_TRIANGLES, 0, arrayCount);
+#endif
 #ifdef SDK_TRACY_ENABLE
   TracyCZoneEnd(ctx);
 #endif
@@ -265,16 +267,8 @@ void *runVblankInterrupt(void *arg) {
   return NULL;
 }
 
-void GLAPIENTRY MessageCallback(GLenum source, GLenum type, GLuint id,
-                                GLenum severity, GLsizei length,
-                                const GLchar *message, const void *userParam) {
-  // fprintf( stderr, "GL CALLBACK: %s type = 0x%x, severity = 0x%x, message =
-  // %s\n",
-  //          ( type == GL_DEBUG_TYPE_ERROR ? "** GL ERROR **" : "" ),
-  //           type, severity, message );
-}
-
 void SIM_SetInternalResolution(int internalRes) {
+  #ifndef SDK_BUILD_ORBIS
   glBindTexture(GL_TEXTURE_2D, g3RenderTextureId);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
                SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
@@ -286,6 +280,7 @@ void SIM_SetInternalResolution(int internalRes) {
       GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
       SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
       SIM_NDS_SCREEN_HEIGHT * 2 * s_SIM_config.internalResolutionScale);
+  #endif
 }
 
 static bool sChangeInternalResAfterRender = false;
@@ -383,6 +378,7 @@ void *SIM_RenderInit(void *arg) {
   }
   #endif
 
+  #ifndef SDK_BUILD_ORBIS
   #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
   //OpenGL is static linked on PS5
   gladLoadGLLoader(SDL_GL_GetProcAddress);
@@ -394,7 +390,6 @@ void *SIM_RenderInit(void *arg) {
   glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
   glEnable(GL_DEBUG_OUTPUT);
-  glDebugMessageCallback(MessageCallback, 0);
 
   GLenum glErrCode;
   GLint status;
@@ -510,6 +505,7 @@ void *SIM_RenderInit(void *arg) {
 
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  #endif // SDK_BUILD_ORBIS
 
   SDL_GL_SwapWindow(window);
 
@@ -569,6 +565,7 @@ static void DrawEngine(BOOL isSub) {
   backdropVec[2] = (float)backdropB / 255.0f;
   backdropVec[3] = 1.0f;
 
+  #ifndef SDK_BUILD_ORBIS
   glUniform1fv(glGetUniformLocation(g2shaderProgramID, "backdropColor"), 4,
                backdropVec);
 
@@ -576,6 +573,7 @@ static void DrawEngine(BOOL isSub) {
                      glGetUniformLocation(g2shaderProgramID, "backdropColor"),
                      (float)backdropR / 255.0f, (float)backdropG / 255.0f,
                      (float)backdropB / 255.0f, 1.0f);
+  #endif
 
   // Get the BG priorities
   u16 bg0cnt = isSub ? s_reg_G2S_DB_BG0CNT : s_reg_G2_BG0CNT;
@@ -588,9 +586,11 @@ static void DrawEngine(BOOL isSub) {
   bgPriorities[2] = bg2cnt & (u16)3;
   bgPriorities[3] = bg3cnt & (u16)3;
 
+  #ifndef SDK_BUILD_ORBIS
   // Set up the BGPriorities in the shader
   glUniform1iv(glGetUniformLocation(g2shaderProgramID, "bgPriorities"), 4,
                bgPriorities);
+  #endif
 
   // Determine the order to draw the BGs
   bgOrder[0] = 0;
@@ -614,6 +614,7 @@ static void DrawEngine(BOOL isSub) {
     bgPriorities[maxPriorityBG] = 0xFF;
   }
 
+  #ifndef SDK_BUILD_ORBIS
   // Set up the BGOrder in the shader
   glUniform1iv(glGetUniformLocation(g2shaderProgramID, "bgOrder"), 4, bgOrder);
 
@@ -627,6 +628,7 @@ static void DrawEngine(BOOL isSub) {
     glActiveTexture(GL_TEXTURE0 + s_objTexUnits[0]);
     glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
   }
+  #endif
 
   // Draw the Sprites
   if (isSub) {
@@ -692,6 +694,7 @@ static void DrawEngine(BOOL isSub) {
 
   int drawnOAMs = 0;
 
+  #ifndef SDK_BUILD_ORBIS
   // Draw the BGs
   for (int i = 0; i < 4; i++) {
     u8 curBgNum = bgOrder[i];
@@ -785,6 +788,7 @@ static void DrawEngine(BOOL isSub) {
   glProgramUniform1i(g2shaderProgramID,
                      glGetUniformLocation(g2shaderProgramID, "bg0as3d"),
                      bg0as3d);
+  #endif
 
   // Pass master bright info to the shader
   float masterBrightFactor = isSub
@@ -793,6 +797,7 @@ static void DrawEngine(BOOL isSub) {
   if (masterBrightFactor > 16.0f) {
     masterBrightFactor = 16.0f;
   }
+  #ifndef SDK_BUILD_ORBIS
   glProgramUniform1f(
       g2shaderProgramID,
       glGetUniformLocation(g2shaderProgramID, "inMasterBrightFactor"),
@@ -806,8 +811,10 @@ static void DrawEngine(BOOL isSub) {
 
   glBindVertexArray(g2vertexArray);
   glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);
+  #endif
   DrawScreenQuad();
 
+  #ifndef SDK_BUILD_ORBIS
   // Clear out the textures
   for (int i = 0; i < 4; i++) {
     glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[0]);
@@ -818,6 +825,7 @@ static void DrawEngine(BOOL isSub) {
     glActiveTexture(GL_TEXTURE0 + s_objTexUnits[0]);
     glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
   }
+  #endif
 #ifdef SDK_TRACY_ENABLE
   TracyCZoneEnd(ctx);
 #endif

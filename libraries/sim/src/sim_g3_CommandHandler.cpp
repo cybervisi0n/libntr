@@ -186,8 +186,6 @@ void Begin(GXBegin type)
     }
     snprintf(debugMessage, 50, "GX_Begin %s", typeString);
 
-    glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION, GL_DEBUG_TYPE_OTHER, 1337, GL_DEBUG_SEVERITY_NOTIFICATION, 50, debugMessage);
-
     g3State.SetPrimitiveType(type);
     g3State.SetCurrentIndexInPolygon(0);
     g3State.SetPolygonReady(false);

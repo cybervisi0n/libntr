@@ -410,7 +410,6 @@ void G3SIM_Begin(GXBegin type)
     }
     snprintf(debugMessage, 50, "GX_Begin %s", typeString);
 
-    glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION, GL_DEBUG_TYPE_OTHER, 1337, GL_DEBUG_SEVERITY_NOTIFICATION, 50, debugMessage);
     s_primType = type;
     s_G3numInPoly = 0;
     s_G3drawPoly = 0;
