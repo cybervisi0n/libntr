@@ -9,6 +9,8 @@ if(build_target == 'linux' or build_target == 'win64')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2')
 elif(build_target == 'nx' or build_target == 'ounce')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: '/opt/devkitpro/portlibs/switch/lib/')
+elif(build_target == 'orbis')
+sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: orbis_lib_dirs)
 elif(build_target == 'prospero')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: prospero_lib_dirs)
 endif
@@ -26,6 +28,16 @@ endif
 libsim_dependencies = [sdl2_dep]
 if(build_target == 'linux' or build_target == 'win64' or build_target == 'nx')
     libsim_dependencies += enet_dep
+endif
+
+# PS4 external libraries
+if(build_target == 'orbis')
+    #orbis_libs = declare_dependency(
+    #    dependencies: [
+    #        meson.get_compiler('cpp').find_library('kernel', dirs: orbis_lib_dirs),
+    #    ]
+    #)
+    #libsim_dependencies += orbis_libs
 endif
 
 # PS5 external libraries
