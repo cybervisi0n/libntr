@@ -137,7 +137,9 @@ static void HandleJoystickKeyDown(int aKey) {
   } else if (aKey == simConfig->padSettings.guiJoyKey
           || aKey == simConfig->padSettings.guiJoyKeyAlt) {
     // GUI toggle
+    #ifndef SDK_BUILD_ORBIS
     SIM::GUI::Toggle();
+    #endif
   } else if(aKey == simConfig->padSettings.touchJoyKey && simConfig->useTouchCursor) {
     s_tpData.touch = 1;
     sTouchButtonDown = true;
@@ -202,12 +204,16 @@ void Process() {
       // Check for GUI keys to toggle gui and skip the rest of the key handling
 
       if(Event.type == SDL_KEYDOWN && (Event.key.keysym.sym == simConfig->padSettings.guiKey || Event.key.keysym.sym == SDLK_F1)) {
+        #ifndef SDK_BUILD_ORBIS
         SIM::GUI::Toggle();
+        #endif
       }
 
       if(Event.type == SDL_JOYBUTTONDOWN && 
         (Event.jbutton.button == simConfig->padSettings.guiJoyKey || Event.jbutton.button == simConfig->padSettings.guiJoyKeyAlt)) {
+        #ifndef SDK_BUILD_ORBIS
         SIM::GUI::Toggle();
+        #endif
       }
 
       continue;
@@ -262,7 +268,9 @@ void Process() {
         s_reg_PAD_KEYINPUT = s_reg_PAD_KEYINPUT & 0b1111111111111011;
       } else if (keyRead == simConfig->padSettings.guiKey || keyRead == SDLK_F1) {
         // Toggle Debug GUI
+        #ifndef SDK_BUILD_ORBIS
         SIM::GUI::Toggle();
+        #endif
       } else if (keyRead == simConfig->padSettings.frameCapToggleKey) {
         // Toggle Frame Cap
         if (simConfig->capFrameRate) {

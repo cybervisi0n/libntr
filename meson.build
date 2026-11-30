@@ -237,7 +237,7 @@ add_project_arguments(nitrosdk_args,
 # External static libraries
 if(build_target == 'orbis')
     orbis_lib_dirs = [
-        meson.global_source_root() + '/orbis-deps/OpenOrbis/Ps4Toolchain/lib',
+        meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/lib',
     ]
 endif
 
