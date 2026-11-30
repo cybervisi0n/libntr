@@ -71,7 +71,11 @@ OSTick OS_GetTick (void)
     SDK_ASSERT(OSi_UseTick);
 
     #ifdef SDK_PORT
+    #ifdef SDK_BUILD_ORBIS
+    u64 milliseconds = SDL_GetTicks();
+    #else
     u64 milliseconds = SDL_GetTicks64();
+    #endif
     return ((OSTick)( ((OS_SYSTEM_CLOCK/1000) * (u64)(milliseconds)) / 64 ));
     #else
     countL = *(REGType16 *)((u32)REG_TM0CNT_L_ADDR + OSi_TICK_TIMER * 4);

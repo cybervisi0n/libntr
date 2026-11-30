@@ -172,8 +172,12 @@ if (build_target == 'orbis')
         '-DSDK_BUILD_ORBIS',
         '-DSDK_64BIT',
         '-D_NITRO',
+        '-DPS4',
         '-w',
-        '-I' + meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/include',
+        '-target',
+        'x86_64-pc-freebsd12-elf',
+        '-isystem' + meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/include',
+        '-isysroot' + meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/',
     ]
 endif
 
@@ -211,12 +215,22 @@ nitrosdk_arm7_args_dep = declare_dependency(
   compile_args: nitrosdk_arm7_args
 )
 
-add_project_arguments(nitrosdk_args,
+nitrosdk_c_args = nitrosdk_args
+
+add_project_arguments(nitrosdk_c_args,
     language: 'c',
     native: (build_target == 'linux' or build_target == 'win64')
 )
 
-add_project_arguments(nitrosdk_args,
+nitrosdk_cpp_args = nitrosdk_args
+
+if(build_target == 'orbis')
+    nitrosdk_cpp_args += [
+        '-isystem' + meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/include/c++/v1',
+    ]
+endif
+
+add_project_arguments(nitrosdk_cpp_args,
     language: 'cpp',
     native: (build_target == 'linux' or build_target == 'win64')
 )

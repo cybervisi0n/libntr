@@ -166,11 +166,19 @@ BOOL SIM_Net_StartClient(char * ipAddress)
 
     int connStatus = 0;
 
+    #ifdef SDK_BUILD_ORBIS
+    u64 startTick = SDL_GetTicks();
+    #else
     u64 startTick = SDL_GetTicks64();
+    #endif
     const int timeoutDuration = 5000;
     ENetEvent event;
     while(TRUE) {
+        #ifdef SDK_BUILD_ORBIS
+        u64 curTick = SDL_GetTicks();
+        #else
         u64 curTick = SDL_GetTicks64();
+        #endif
         if(curTick < startTick) {
             break;
         }
