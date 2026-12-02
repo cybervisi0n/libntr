@@ -14,6 +14,7 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_net.h>
 #include <simulator/sim_shaders.hpp>
 #include <simulator/sim_g3_GlobalState.hpp>
+#include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim_Input.hpp>
 
 #include <stdio.h>
@@ -132,7 +133,6 @@ GXVRamSubBGExtPltt s_SIM_GXSubBgExtPltt;
 
 // FBOs
 static GLuint g3FrameBuffer;
-static GLuint fboId;
 static GLuint g2FrameBuffer;
 
 // Texture Objects
@@ -392,6 +392,8 @@ void *SIM_RenderInit(void *arg) {
   //OpenGL is static linked on PS5
   gladLoadGLLoader(SDL_GL_GetProcAddress);
   #endif
+
+  SIM::GetGraphicsBackendManager().Init();
 
   glViewport(0, 0, windowWidth, windowHeight);
 

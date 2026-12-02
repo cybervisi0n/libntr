@@ -15,6 +15,9 @@ class IGraphicsBackend {
   // setup uniforms for 2d rendering (TODO: parameters)
   virtual void Set2DParameters() = 0;
 
+  // Set internal resolution
+  virtual void SetInternalResolution(int internalRes) = 0;
+
   // draws the screen quad with current screen textures/parameters
   virtual void DrawScreenQuad() = 0;
 };
