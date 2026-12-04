@@ -164,6 +164,29 @@ if (build_target == 'ounce')
     ]
 endif
 
+
+if (build_target == 'orbis')
+    nitrosdk_args += [
+        '-DSDK_PORT',
+        '-DSDK_X86',
+        '-DSDK_BUILD_ORBIS',
+        '-DSDK_64BIT',
+        '-D_NITRO',
+        '-DPS4',
+        '-funwind-tables',
+        '-fPIC',
+        '-w',
+        '-target',
+        'x86_64-pc-freebsd12-elf',
+        '-isysroot',
+        meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain',
+        '-isystem',
+        meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/include',
+        '-isystem',
+        meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/include/c++/v1',
+    ]
+endif
+
 if (build_target == 'prospero')
     nitrosdk_args += [
         '-DSDK_PORT',
@@ -175,7 +198,6 @@ if (build_target == 'prospero')
         '-I' + meson.global_source_root() + '/prospero-deps/include',
         '-I' + meson.global_source_root() + '/prospero-deps/ps5-payload-sdk/target/user/homebrew/include'
     ]
-
 endif
 
 nitrosdk_arm7_args = []
@@ -208,6 +230,16 @@ add_project_arguments(nitrosdk_args,
     language: 'cpp',
     native: (build_target == 'linux' or build_target == 'win64')
 )
+
+############################################################
+###                    ORBIS SUPPORT                     ###
+############################################################
+# External static libraries
+if(build_target == 'orbis')
+    orbis_lib_dirs = [
+        meson.global_source_root() + '/orbis-deps/OpenOrbis/PS4Toolchain/lib',
+    ]
+endif
 
 ############################################################
 ###                  PROSPERO SUPPORT                    ###

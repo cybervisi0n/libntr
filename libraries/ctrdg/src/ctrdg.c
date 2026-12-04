@@ -4,6 +4,10 @@
 
 #include <nitro/os/ARM9/cache.h>
 
+#ifdef SDK_PORT
+#include <simulator/sim_ctrdg.h>
+#endif
+
 CTRDGWork CTRDGi_Work;
 
 static BOOL CTRDGi_EnableFlag = FALSE;
@@ -83,6 +87,9 @@ BOOL CTRDG_IsOptionCartridge (void)
 
 BOOL CTRDGi_IsAgbCartridgeAtInit (void)
 {
+	#ifdef SDK_PORT
+	return (SIM_CTRDG_GetSlot2Device() == SIM_CTRDG_SLOT2TYPE_AGBCARTRIDGE);
+	#endif
 	CTRDGModuleInfo *cip = CTRDGi_GetModuleInfoAddr();
 	return cip->isAgbCartridge;
 }
@@ -92,7 +99,12 @@ u32 CTRDG_GetAgbGameCode (void)
 	u32 retval = FALSE;
 
 	if (CTRDG_IsExisting()) {
+		#ifdef SDK_PORT
+		// Call the SIM API which reads the game code from the rom file's header
+		return SIM_CTRDG_GetAgbGameCode();
+		#else
 		retval = CTRDGi_GetAgbGameCodeAtInit();
+		#endif
 	}
 
 	return retval;
@@ -170,6 +182,9 @@ BOOL CTRDG_IsOptionCartridgePulledOut (void)
 
 BOOL CTRDG_IsExisting (void)
 {
+	#ifdef SDK_PORT
+	return (SIM_CTRDG_GetSlot2Device() != SIM_CTRDG_SLOT2TYPE_NOTHING);
+	#endif
 	#if (SDK_VERSION_MAJOR == 5) && defined(SDK_TWLLTD)
 	return FALSE;
 	#endif
@@ -318,6 +333,12 @@ BOOL CTRDGi_CopyCommon (u32 dmaNo, const void *src, void *dest, u32 size, u32 fo
 		DC_FlushRange(dest, size);
 	}
 
+	#ifdef SDK_PORT
+	BOOL success = SIM_CTRDG_Copy((const uPtr)src, dest, size);
+	if(!success) {
+		return FALSE;
+	}
+	#else
 	switch (forwardType) {
 	case CTRDGi_FORWARD_DMA16:
 		MI_DmaCopy16(dmaNo, src, dest, size);
@@ -343,6 +364,7 @@ BOOL CTRDGi_CopyCommon (u32 dmaNo, const void *src, void *dest, u32 size, u32 fo
 	}
 	break;
 	}
+	#endif
 
 	(void)OS_UnLockCartridge(CTRDGi_Work.lockID);
 

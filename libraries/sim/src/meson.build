@@ -4,13 +4,6 @@ libsim_srcs = files(
     'config/sim_config.c',
     'fireflower/nds-extract.cpp',
     'fireflower/nds-reorder.cpp',
-    'imgui/imgui.cpp',
-    'imgui/imgui_demo.cpp',
-    'imgui/imgui_draw.cpp',
-    'imgui/imgui_impl_opengl3.cpp',
-    'imgui/imgui_impl_sdl2.cpp',
-    'imgui/imgui_tables.cpp',
-    'imgui/imgui_widgets.cpp',
     'queue.c',
     'sim_assert.c',
     'sim_audio.cpp',
@@ -18,6 +11,7 @@ libsim_srcs = files(
     'sim_Ctrdg.cpp',
     'sim_debug.cpp',
     'sim_NitroMainThread.cpp',
+    'sim_OpenGlGraphicsBackend.cpp',
     'sim_g2.cpp',
     'sim_g3_c_bridge.cpp',
     'sim_g3_CommandHandler.cpp',
@@ -28,13 +22,7 @@ libsim_srcs = files(
     'sim_g3_Texture.cpp',
     'sim_g3_TextureCache.cpp',
     'sim_g3_Utilities.cpp',
-    'sim_gui.cpp',
-    'sim_gui_config.cpp',
-	'sim_gui_debug.cpp',
-	'sim_gui_info.cpp',
-    'sim_gui_net.cpp',
-    'sim_gui_pad.cpp',
-    'sim_gui_utils.cpp',
+    'sim_GraphicsBackendManager.cpp',
     'sim_Input.cpp',
     'sim_main.cpp',
     'sim_net.cpp',
@@ -46,10 +34,28 @@ libsim_srcs = files(
     'sim_vars.c'
 )
 
-if(build_target == 'linux' or build_target == 'win64')
-libsim_srcs += files('glad.c')
+if(build_target != 'orbis')
+libsim_srcs += files(
+    'imgui/imgui.cpp',
+    'imgui/imgui_demo.cpp',
+    'imgui/imgui_draw.cpp',
+    'imgui/imgui_impl_opengl3.cpp',
+    'imgui/imgui_impl_sdl2.cpp',
+    'imgui/imgui_tables.cpp',
+    'imgui/imgui_widgets.cpp',
+    'sim_gui.cpp',
+    'sim_gui_config.cpp',
+	'sim_gui_debug.cpp',
+	'sim_gui_info.cpp',
+    'sim_gui_net.cpp',
+    'sim_gui_pad.cpp',
+    'sim_gui_utils.cpp'
+)
 endif
 
-if(build_target != 'prospero' and build_target != 'nx' and build_target != 'ounce')
-libsim_srcs += files('ImGuiFileDialog/ImGuiFileDialog.cpp')
+if(build_target == 'linux' or build_target == 'win64')
+libsim_srcs += files(
+    'glad.c',
+    'ImGuiFileDialog/ImGuiFileDialog.cpp'
+)
 endif

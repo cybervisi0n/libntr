@@ -47,7 +47,7 @@ static void SendMyPlayer();
 static void InitPacketHeader(SIM_Net_PacketHeader_t * header);
 static BOOL CheckPacketHeader(SIM_Net_PacketHeader_t * header);
 
-#if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+#if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
 static void ProcessHostEvent(ENetEvent * event);
 static void ProcessClientEvent(ENetEvent * event);
 
@@ -74,7 +74,7 @@ void SIM_Net_Init()
 
 void SIM_Net_Process()
 {
-    #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+    #if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
     // TODO: add PS5 support for ENet
     if(net.enetHost == NULL) {
         return;
@@ -107,7 +107,7 @@ void SIM_Net_SendBeaconIndication()
 
 BOOL SIM_Net_StartHost()
 {
-    #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
+    #if defined(SDK_BUILD_ORBIS) || defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
     // TODO: add PS5 support for ENet
     return FALSE;
     #else
@@ -139,7 +139,7 @@ BOOL SIM_Net_StartHost()
 
 BOOL SIM_Net_StartClient(char * ipAddress)
 {
-    #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
+    #if defined(SDK_BUILD_ORBIS) || defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
     return FALSE;
     #else
     if(net.state != SIM_NET_STATE_DISCONNECTED) {
@@ -166,11 +166,19 @@ BOOL SIM_Net_StartClient(char * ipAddress)
 
     int connStatus = 0;
 
+    #ifdef SDK_BUILD_ORBIS
+    u64 startTick = SDL_GetTicks();
+    #else
     u64 startTick = SDL_GetTicks64();
+    #endif
     const int timeoutDuration = 5000;
     ENetEvent event;
     while(TRUE) {
+        #ifdef SDK_BUILD_ORBIS
+        u64 curTick = SDL_GetTicks();
+        #else
         u64 curTick = SDL_GetTicks64();
+        #endif
         if(curTick < startTick) {
             break;
         }
@@ -280,7 +288,7 @@ void SIM_Net_SetMPState(SIM_Net_MPState_t state)
 
 BOOL SIM_Net_JoinMP(u8 * bssid, u8 * ssid)
 {
-    #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
+    #if defined(SDK_BUILD_ORBIS) || defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
     // TODO: Add PS5 support for ENet
     return FALSE;
     #else
@@ -328,7 +336,7 @@ BOOL SIM_Net_JoinMP(u8 * bssid, u8 * ssid)
 
 BOOL SIM_Net_DisconnectMP(u16 aidBitmap, u16 * resultBitmap)
 {
-    #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
+    #if defined(SDK_BUILD_ORBIS) || defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
     // TODO: Add ENet support for PS5
     return FALSE;
     #else
@@ -387,7 +395,7 @@ BOOL SIM_Net_DisconnectMP(u16 aidBitmap, u16 * resultBitmap)
 
 BOOL SIM_Net_SendMPData(u16 aidBitmap, u8 port, u8 * data, int dataLen)
 {
-    #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
+    #if defined(SDK_BUILD_ORBIS) || defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_OUNCE)
     // TODO: Add ENet support for PS5
     return FALSE;
     #else
@@ -502,7 +510,7 @@ static void InitMyPlayer()
 // If a host, update in the player list and broadcast the playerlist
 static void SendMyPlayer()
 {
-    #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+    #if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
     //TODO: Add PS5 support for ENet
     if(net.state == SIM_NET_STATE_CLIENT) {
         SIM_Net_PlayerInfoPacket_t playerInfoPacket = {0};
@@ -554,7 +562,7 @@ static BOOL CheckPacketHeader(SIM_Net_PacketHeader_t * header)
     #endif
 }
 
-#if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+#if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
 static void ProcessHostEvent(ENetEvent * event)
 {
     switch(event->type) {
@@ -950,7 +958,7 @@ static void ReceiveMPData(ENetEvent * event)
 
 static void HostUpdatePlayerList()
 {
-    #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+    #if !defined(SDK_BUILD_ORBIS) && !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
     SIM_Net_PlayerListPacket_t playerListPkt = {};
 
     InitPacketHeader(&playerListPkt.common.header);

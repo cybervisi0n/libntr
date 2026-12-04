@@ -1,0 +1,78 @@
+#ifndef LIBNTR_SIM_OPENGLGRAPHICSBACKEND_HPP
+#define LIBNTR_SIM_OPENGLGRAPHICSBACKEND_HPP
+
+#include "simulator/sim_IGraphicsBackend.hpp"
+
+namespace SIM {
+class OpenGlGraphicsBackend : public IGraphicsBackend {
+ public:
+  OpenGlGraphicsBackend();
+  virtual ~OpenGlGraphicsBackend();
+
+  void Init3DRenderer() override;
+
+  void Activate2D() override;
+  void Activate3D() override;
+  void Set2DLayerOrder(const u8 * bgEnabled, const int * bgOrder, const int * bgPriorities) override;
+  void Set2DBlend(u16 bldcnt, u16 bldalpha, u16 bldy) override;
+  void SetBackdropColor(u8 r, u8 g, u8 b) override;
+  void SetMasterBright(float masterBrightFactor, int masterBrightMode) override;
+  void Set2DParameters(int topScreen, u32 dispcnt, u16 winout, u8 bg0as3d) override;
+  void SetBGTextures(const u8 * bg0Data,
+                     const u8 * bg1Data,
+                     const u8 * bg2Data,
+                     const u8 * bg3Data) override;
+  void SetOBJTextures(const u8 * obj0Data,
+                      const u8 * obj1Data,
+                      const u8 * obj2Data,
+                      const u8 * obj3Data,
+                      const u8 * obj4Data) override;
+  void SetOBJWindowTexture(const u8 * objWindowData) override;
+  void SetViewport(int x, int y, int width, int height) override;
+  void SetInternalResolution(int internalRes) override;
+  void DrawScreenQuad() override;
+
+ private:
+  // GL Objects
+
+  // Shader Program
+  unsigned int mG2ShaderProgram = 0;
+  unsigned int mG3ShaderProgram = 0;
+
+  // Shader
+  int mG2VertexShader = 0;
+  int mG2FragmentShader = 0;
+  int mG3VertexShader = 0;
+  int mG3FragmentShader = 0;
+
+  // VAOs
+  unsigned int mG2VertexArray = 0;
+
+  // VBOs
+  unsigned int mG2VertexBuffer = 0;
+  
+  // FBOs
+  unsigned int mG3FrameBuffer = 0;
+  unsigned int mG2FrameBuffer = 0;
+
+  // RBOs
+  unsigned int mG3RenderBuffer = 0;
+
+  // Textures
+  unsigned int mBgTextures[4] = {0};
+  unsigned int mObjTextures[5] = {0};
+  unsigned int mG2Texture = 0; // Might not need
+  unsigned int mG3RenderTexture = 0;
+  unsigned int mDummyScreenTexture = 0;
+  unsigned int mObjWindowTexture = 0;
+
+  // Not GL objects
+  unsigned int mInternalResolution = 1;
+  bool mBgEnabled[4] = {0};
+  bool mBg0As3d = false;
+};
+
+
+}
+
+#endif

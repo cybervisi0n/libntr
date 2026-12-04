@@ -10,6 +10,7 @@
 
 void SIM_ShowRomExtractionDialog() {
     bool fileSelected = false;
+    #ifndef SDK_BUILD_ORBIS
     SIM::GUI::Enable();
     SIM::GUI::OpenFileDialog([&fileSelected](std::string fileName) {
         SIM_NDSExtract(fileName);
@@ -18,9 +19,5 @@ void SIM_ShowRomExtractionDialog() {
     while(!fileSelected) {
         SIM_Render(nullptr);
     }
-
-
-    int foo = 1;
-    foo++;
-    printf("%d", foo);
+    #endif
 }

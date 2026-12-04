@@ -39,6 +39,14 @@ u16 CTRDG_IdentifyAgbBackup (CTRDGBackupType type)
 	const CTRDGiFlashTypePlus *const *flp;
 	MICartridgeRamCycle ram_cycle;
 
+	#ifdef SDK_PORT
+	if(CTRDG_IsAgbCartridge()) {
+		return 0;
+	} else {
+		return 1;
+	}
+	#endif
+
 	if (type == CTRDG_BACKUP_TYPE_FLASH_512K || type == CTRDG_BACKUP_TYPE_FLASH_1M) {
 		ctrdgi_flash_lock_id = (u16)OS_GetLockID();
 

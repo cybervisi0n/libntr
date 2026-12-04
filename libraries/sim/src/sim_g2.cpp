@@ -236,12 +236,6 @@ void G2SIM_DrawBG(u8 bgNum, u8 bgMode, u8 bg03D, u8 isSub) {
     bgTexBuf = bgTexTable[bgNum];
   }
 
-  glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgNum]);
-  glBindTexture(GL_TEXTURE_2D, s_bgTextureId[bgNum]);
-
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SIM_NDS_SCREEN_WIDTH,
-                  SIM_NDS_SCREEN_HEIGHT * 2, GL_RGBA, GL_UNSIGNED_BYTE,
-                  (void *)bgTexBuf);
 #ifdef SDK_TRACY_ENABLE
   TracyCZoneEnd(ctx);
 #endif

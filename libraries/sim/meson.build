@@ -9,6 +9,8 @@ if(build_target == 'linux' or build_target == 'win64')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2')
 elif(build_target == 'nx' or build_target == 'ounce')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: '/opt/devkitpro/portlibs/switch/lib/')
+elif(build_target == 'orbis')
+sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: orbis_lib_dirs)
 elif(build_target == 'prospero')
 sdl2_lib = meson.get_compiler('c').find_library('SDL2', dirs: prospero_lib_dirs)
 endif
@@ -26,6 +28,16 @@ endif
 libsim_dependencies = [sdl2_dep]
 if(build_target == 'linux' or build_target == 'win64' or build_target == 'nx')
     libsim_dependencies += enet_dep
+endif
+
+# PS4 external libraries
+if(build_target == 'orbis')
+    #orbis_libs = declare_dependency(
+    #    dependencies: [
+    #        meson.get_compiler('cpp').find_library('kernel', dirs: orbis_lib_dirs),
+    #    ]
+    #)
+    #libsim_dependencies += orbis_libs
 endif
 
 # PS5 external libraries
@@ -128,7 +140,7 @@ if(get_option('tracy_enable') == true)
     ]
 endif
 
-if(build_target != 'prospero' and build_target != 'nx' and build_target != 'ounce')
+if(build_target == 'linux' or build_target == 'win64')
     libsim_args += [
         '-DSIM_IMGUI_FILE_DIALOG_SUPPORT=1'
     ]
@@ -169,12 +181,21 @@ libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c')
 libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ouncevk-gl', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
 endif
 
+
+libsim_cpp_args = libsim_args
+
+if(build_target != 'orbis')
+libsim_cpp_args += [
+    '-std=c++20'
+]
+endif
+
 libsim = library('sim',
     c_pch: nitro_pch,
     include_directories: [nitrosdk_includes, libsim_includes],
     pic: (build_target == 'nx' or build_target == 'ounce'),
     c_args: libsim_args,
-    cpp_args: [libsim_args, '-O2', '-std=c++20'],
+    cpp_args: [libsim_cpp_args, '-O2'],
     sources: [libsim_srcs, fx_const_h, git_info_h],
     dependencies: libsim_dependencies,
     native: (build_target == 'linux' or build_target == 'win64')

@@ -52,15 +52,14 @@ void MI_SendGXCommand (u32 dmaNo, const void * src, u32 commandLength)
 	while (leftLength > 0) {
 		u32 length = (leftLength > MIi_GX_LENGTH_ONCE) ? MIi_GX_LENGTH_ONCE : leftLength;
         #ifdef SDK_PORT
-        draw_msg_t * msg;
-        msg = malloc( sizeof( draw_msg_t ) );
-        msg->type = DRAW_CMD_G3_CMD_LIST;
+        draw_msg_t msg = {};
+        msg.type = DRAW_CMD_G3_CMD_LIST;
         u8 * cmdBuf = malloc( sizeof(u8) * commandLength );
         memcpy(cmdBuf, src, commandLength);
-        msg->data.ptr = cmdBuf;
-        msg->size = commandLength;
-        SIM_HandleG3Command( msg );
-        free( msg );
+        msg.data.ptr = cmdBuf;
+        msg.size = commandLength;
+		// cmdBuf is freed by command handler
+        SIM_HandleG3Command( &msg );
         leftLength = 0;
         #else
 		MIi_DmaSetParams(dmaNo, currentSrc, (u32)REG_GXFIFO_ADDR, MI_CNT_SEND32(length));
@@ -117,15 +116,14 @@ void MI_SendGXCommandAsync (u32 dmaNo, const void * src, u32 commandLength, MIDm
 		(void)OS_EnableIrqMask(OS_IE_GXFIFO);
 
         #ifdef SDK_PORT
-        draw_msg_t * msg;
-        msg = malloc( sizeof( draw_msg_t ) );
-        msg->type = DRAW_CMD_G3_CMD_LIST;
+        draw_msg_t msg = {};
+        msg.type = DRAW_CMD_G3_CMD_LIST;
         u8 * cmdBuf = malloc( sizeof(u8) * commandLength );
         memcpy(cmdBuf, src, commandLength);
-        msg->data.ptr = cmdBuf;
-        msg->size = commandLength;
-        SIM_HandleG3Command( msg );
-        free( msg );
+        msg.data.ptr = cmdBuf;
+        msg.size = commandLength;
+		// cmdBuf is freed by the command handler
+        SIM_HandleG3Command( &msg );
         #endif
 
 		MIi_FIFOCallback();
