@@ -9,9 +9,26 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   OpenGlGraphicsBackend();
   virtual ~OpenGlGraphicsBackend();
 
+  void Init3DRenderer() override;
+
   void Activate2D() override;
   void Activate3D() override;
-  void Set2DParameters() override;
+  void Set2DLayerOrder(const u8 * bgEnabled, const int * bgOrder, const int * bgPriorities) override;
+  void Set2DBlend(u16 bldcnt, u16 bldalpha, u16 bldy) override;
+  void SetBackdropColor(u8 r, u8 g, u8 b) override;
+  void SetMasterBright(float masterBrightFactor, int masterBrightMode) override;
+  void Set2DParameters(int topScreen, u32 dispcnt, u16 winout, u8 bg0as3d) override;
+  void SetBGTextures(const u8 * bg0Data,
+                     const u8 * bg1Data,
+                     const u8 * bg2Data,
+                     const u8 * bg3Data) override;
+  void SetOBJTextures(const u8 * obj0Data,
+                      const u8 * obj1Data,
+                      const u8 * obj2Data,
+                      const u8 * obj3Data,
+                      const u8 * obj4Data) override;
+  void SetOBJWindowTexture(const u8 * objWindowData) override;
+  void SetViewport(int x, int y, int width, int height) override;
   void SetInternalResolution(int internalRes) override;
   void DrawScreenQuad() override;
 
@@ -51,6 +68,8 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
 
   // Not GL objects
   unsigned int mInternalResolution = 1;
+  bool mBgEnabled[4] = {0};
+  bool mBg0As3d = false;
 };
 
 

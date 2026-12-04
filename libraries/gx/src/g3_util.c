@@ -80,22 +80,20 @@ void G3i_LookAt_ (const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *ta
 void G3_RotX (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t * msg;
-    msg = malloc( sizeof( draw_msg_t ) );
+    draw_msg_t msg = {};
 
-    msg->type = DRAW_CMD_G3_MTXMULT33;
-    msg->data.mtx33._00 = FX32_ONE;
-    msg->data.mtx33._01 = 0;
-    msg->data.mtx33._02 = 0;
-    msg->data.mtx33._10 = 0;
-    msg->data.mtx33._11 = c;
-    msg->data.mtx33._12 = s;
-    msg->data.mtx33._20 = 0;
-    msg->data.mtx33._21 = -s;
-    msg->data.mtx33._22 = c;
+    msg.type = DRAW_CMD_G3_MTXMULT33;
+    msg.data.mtx33._00 = FX32_ONE;
+    msg.data.mtx33._01 = 0;
+    msg.data.mtx33._02 = 0;
+    msg.data.mtx33._10 = 0;
+    msg.data.mtx33._11 = c;
+    msg.data.mtx33._12 = s;
+    msg.data.mtx33._20 = 0;
+    msg.data.mtx33._21 = -s;
+    msg.data.mtx33._22 = c;
 
-    SIM_HandleG3Command( msg );
-    free( msg );
+    SIM_HandleG3Command( &msg );
     #else
 	vs32 *p = (vs32 *)&reg_G3_MTX_MULT_3x3;
 
@@ -117,22 +115,20 @@ void G3_RotX (fx32 s, fx32 c)
 void G3_RotY (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t * msg;
-    msg = malloc( sizeof( draw_msg_t ) );
+    draw_msg_t msg = {};
 
-    msg->type = DRAW_CMD_G3_MTXMULT33;
-    msg->data.mtx33._00 = c;
-    msg->data.mtx33._01 = 0;
-    msg->data.mtx33._02 = -s;
-    msg->data.mtx33._10 = 0;
-    msg->data.mtx33._11 = FX32_ONE;
-    msg->data.mtx33._12 = 0;
-    msg->data.mtx33._20 = s;
-    msg->data.mtx33._21 = 0;
-    msg->data.mtx33._22 = c;
+    msg.type = DRAW_CMD_G3_MTXMULT33;
+    msg.data.mtx33._00 = c;
+    msg.data.mtx33._01 = 0;
+    msg.data.mtx33._02 = -s;
+    msg.data.mtx33._10 = 0;
+    msg.data.mtx33._11 = FX32_ONE;
+    msg.data.mtx33._12 = 0;
+    msg.data.mtx33._20 = s;
+    msg.data.mtx33._21 = 0;
+    msg.data.mtx33._22 = c;
 
-    SIM_HandleG3Command( msg );
-    free( msg );
+    SIM_HandleG3Command( &msg );
     #else
 	vs32 *p = (vs32 *)&reg_G3_MTX_MULT_3x3;
 
@@ -154,22 +150,20 @@ void G3_RotY (fx32 s, fx32 c)
 void G3_RotZ (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t * msg;
-    msg = malloc( sizeof( draw_msg_t ) );
+    draw_msg_t msg = {};
 
-    msg->type = DRAW_CMD_G3_MTXMULT33;
-    msg->data.mtx33._00 = c;
-    msg->data.mtx33._01 = s;
-    msg->data.mtx33._02 = 0;
-    msg->data.mtx33._10 = -s;
-    msg->data.mtx33._11 = c;
-    msg->data.mtx33._12 = 0;
-    msg->data.mtx33._20 = 0;
-    msg->data.mtx33._21 = 0;
-    msg->data.mtx33._22 = FX32_ONE;
+    msg.type = DRAW_CMD_G3_MTXMULT33;
+    msg.data.mtx33._00 = c;
+    msg.data.mtx33._01 = s;
+    msg.data.mtx33._02 = 0;
+    msg.data.mtx33._10 = -s;
+    msg.data.mtx33._11 = c;
+    msg.data.mtx33._12 = 0;
+    msg.data.mtx33._20 = 0;
+    msg.data.mtx33._21 = 0;
+    msg.data.mtx33._22 = FX32_ONE;
 
-    SIM_HandleG3Command( msg );
-    free( msg );
+    SIM_HandleG3Command( &msg );
     #else
 	vs32 *p = (vs32 *)&reg_G3_MTX_MULT_3x3;
 

@@ -147,10 +147,6 @@ GLint s_bgTexUnits[] = {0, 1, 2, 3};
 static GLint s_objTexUnits[] = {4, 5, 6, 7, 8};
 static GLint s_objWindowTexUnit = 9;
 
-// Shader Programs
-static GLuint g3shaderProgramID;
-static GLuint g2shaderProgramID;
-
 // VAOs
 static GLuint g2vertexArray;
 
@@ -214,7 +210,6 @@ OSIrqFunction OS_IRQTable[OS_IRQ_TABLE_MAX] = {
 u8 s_mosaicTable[16][256];
 
 // Local Procedure Declarations
-static void DrawScreenQuad();
 static void DrawEngine(BOOL isSub);
 
 static u8 s_numG3CommandsThisFrame = 0;
@@ -222,35 +217,6 @@ static u8 s_numG3CommandsThisFrame = 0;
 // Vcount stuff
 static SDL_sem *vcountResetSemaphore;
 static SDL_sem *vcountVblankSemaphore;
-
-static void DrawScreenQuad() {
-#ifdef SDK_TRACY_ENABLE
-  TracyCZone(ctx, 1);
-#endif
-#ifndef SDK_BUILD_ORBIS
-  glBindVertexArray(g2vertexArray);
-  glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);
-  SIM::G3::RenderVertex *quadArray = SIM::GetScreenQuadArray(s_SIM_config.screenLayout,
-                                                     s_SIM_config.swapScreens);
-  int arrayCount = SIM::GetScreenQuadVertexCount(s_SIM_config.screenLayout,
-                                                s_SIM_config.swapScreens);
-
-  glBufferData(GL_ARRAY_BUFFER, sizeof(SIM::G3::RenderVertex) * arrayCount, quadArray,
-               GL_STATIC_DRAW);
-
-  glEnableVertexAttribArray(0);
-  glEnableVertexAttribArray(1);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SIM::G3::RenderVertex),
-                        (void *)offsetof(SIM::G3::RenderVertex, x));
-  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(SIM::G3::RenderVertex),
-                        (void *)offsetof(SIM::G3::RenderVertex, s));
-
-  glDrawArrays(GL_TRIANGLES, 0, arrayCount);
-#endif
-#ifdef SDK_TRACY_ENABLE
-  TracyCZoneEnd(ctx);
-#endif
-}
 
 SIM_config_type *SIM_GetConfigPtr() { return &s_SIM_config; }
 
@@ -268,19 +234,7 @@ void *runVblankInterrupt(void *arg) {
 }
 
 void SIM_SetInternalResolution(int internalRes) {
-  #ifndef SDK_BUILD_ORBIS
-  glBindTexture(GL_TEXTURE_2D, g3RenderTextureId);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
-               SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
-               SIM_NDS_SCREEN_HEIGHT * 2 * s_SIM_config.internalResolutionScale,
-               0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-
-  glBindRenderbuffer(GL_RENDERBUFFER, g3RenderBufferId);
-  glRenderbufferStorage(
-      GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
-      SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
-      SIM_NDS_SCREEN_HEIGHT * 2 * s_SIM_config.internalResolutionScale);
-  #endif
+  SIM::GetGraphicsBackendManager().GetBackend()->SetInternalResolution(internalRes);
 }
 
 static bool sChangeInternalResAfterRender = false;
@@ -387,136 +341,18 @@ void *SIM_RenderInit(void *arg) {
   }
   #endif
 
-  #ifndef SDK_BUILD_ORBIS
-  #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE)
+  #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE) && !defined(SDK_BUILD_ORBIS)
   //OpenGL is static linked on PS5
   gladLoadGLLoader(SDL_GL_GetProcAddress);
   #endif
 
   SIM::GetGraphicsBackendManager().Init();
 
-  glViewport(0, 0, windowWidth, windowHeight);
-
-  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-
-  glEnable(GL_DEBUG_OUTPUT);
-
   GLenum glErrCode;
   GLint status;
   GLint logSize = 0;
 
   GLchar *errorBuf;
-
-  glGenTextures(4, s_bgTextureId);
-  glActiveTexture(GL_TEXTURE0);
-
-  for (int i = 0; i < 4; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[i]);
-    glBindTexture(GL_TEXTURE_2D, s_bgTextureId[i]);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIM_NDS_SCREEN_WIDTH,
-                 SIM_NDS_SCREEN_HEIGHT * 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-  }
-
-  glGenTextures(5, s_objTextureId);
-  glActiveTexture(GL_TEXTURE0);
-
-  for (int i = 0; i < 5; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_objTexUnits[i]);
-    glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SIM_NDS_SCREEN_WIDTH,
-                 SIM_NDS_SCREEN_HEIGHT * 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-  }
-
-#define GenerateTexture(_id, _width, _height)                                  \
-  glGenTextures(1, &_id);                                                      \
-  glActiveTexture(GL_TEXTURE0);                                                \
-  glBindTexture(GL_TEXTURE_2D, _id);                                           \
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);           \
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);           \
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);                \
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);                \
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _width, _height, 0, GL_RGBA,        \
-               GL_UNSIGNED_BYTE, NULL);
-
-  GenerateTexture(dummyScreenTextureId, SIM_NDS_SCREEN_WIDTH,
-                  SIM_NDS_SCREEN_HEIGHT * 2);
-  GenerateTexture(objWindowTextureId, SIM_NDS_SCREEN_WIDTH,
-                  SIM_NDS_SCREEN_HEIGHT * 2);
-
-  // 3D Framebuffer render texture
-  glGenFramebuffers(1, &g3FrameBuffer);
-  glBindFramebuffer(GL_FRAMEBUFFER, g3FrameBuffer);
-  glGenTextures(1, &g3RenderTextureId);
-  glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D, g3RenderTextureId);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                         g3RenderTextureId, 0);
-  glGenRenderbuffers(1, &g3RenderBufferId);
-  glBindRenderbuffer(GL_RENDERBUFFER, g3RenderBufferId);
-  SIM_SetInternalResolution(s_SIM_config.internalResolutionScale);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-                            GL_RENDERBUFFER, g3RenderBufferId);
-
-  // Check FBO status
-  int fboStatus = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-  if (fboStatus != GL_FRAMEBUFFER_COMPLETE) {
-    printf("Framebuffer error: %d\n", fboStatus);
-  }
-
-  // Unbind all that stuff
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
-
-  glBindTexture(GL_TEXTURE_2D, g2TextureId);
-
-  glGenFramebuffers(1, &g2FrameBuffer);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-  // Setup G3 Shader Program
-  g3shaderProgramID = glCreateProgram();
-  SIM::CompileVertexShader(myVertexShader, SIM::G3VertexShader);
-  SIM::CompileFragmentShader(myFragmentShader, SIM::G3FragmentShader);
-  SIM::LinkShader(g3shaderProgramID, myVertexShader, myFragmentShader);
-
-  // Setup G2 Shader Program
-  g2shaderProgramID = glCreateProgram();
-  SIM::CompileVertexShader(g2VertexShader, SIM::G2VertexShader);
-  SIM::CompileFragmentShader(g2FragmentShader, SIM::G2FragmentShader);
-  SIM::LinkShader(g2shaderProgramID, g2VertexShader, g2FragmentShader);
-
-  GLint texUnitLoc = glGetUniformLocation(g2shaderProgramID, "myTexture");
-  glProgramUniform1i(g2shaderProgramID, texUnitLoc, 0);
-
-  // Set up the texture units in the shader
-  glUniform1iv(glGetUniformLocation(g2shaderProgramID, "bgTexture"), 4,
-               s_bgTexUnits);
-  glUniform1iv(glGetUniformLocation(g2shaderProgramID, "objTexture"), 5,
-               s_objTexUnits);
-
-  glGenVertexArrays(1, &g2vertexArray);
-  glBindVertexArray(g2vertexArray);
-  glGenBuffers(1, &g2vertexBuffer);
-
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  #endif // SDK_BUILD_ORBIS
 
   SDL_GL_SwapWindow(window);
 
@@ -535,6 +371,7 @@ void *SIM_RenderInit(void *arg) {
 }
 
 static void DrawEngine(BOOL isSub) {
+  auto gfxBackend = SIM::GetGraphicsBackendManager().GetBackend();
   const char *zoneName;
   zoneName = isSub ? "DrawEngine (SUB)" : "DrawEngine (MAIN)";
 #ifdef SDK_TRACY_ENABLE
@@ -546,8 +383,8 @@ static void DrawEngine(BOOL isSub) {
   u8 maxPriorityBG;
   u8 bgEnabled[4];
   u8 bgMode;
-  GLint bgOrder[4];
-  GLint bgPriorities[4];
+  int bgOrder[4];
+  int bgPriorities[4];
 
   u32 dispSel = s_reg_GX_POWCNT >> 15;
 
@@ -555,7 +392,12 @@ static void DrawEngine(BOOL isSub) {
   u32 dispcnt = isSub ? s_reg_GXS_DB_DISPCNT : s_reg_GX_DISPCNT;
 
   bgEnabled[0] = (dispcnt >> 8) & 0x01;
-  bg0as3d = (dispcnt >> 3) & 0x01;
+  if(!isSub) {
+    bg0as3d = (dispcnt >> 3) & 0x01;
+  } else {
+    bg0as3d = 0;
+  }
+  
   bgEnabled[1] = (dispcnt >> 8) & 0x02;
   bgEnabled[2] = (dispcnt >> 8) & 0x04;
   bgEnabled[3] = (dispcnt >> 8) & 0x08;
@@ -571,22 +413,8 @@ static void DrawEngine(BOOL isSub) {
   backdropColor =
       isSub ? *(u16 *)&s_HW_DB_BG_PLTT[0] : *(u16 *)&s_HW_BG_PLTT[0];
   SIM_u16ToRGB(backdropColor, &backdropR, &backdropG, &backdropB);
-  float backdropVec[4];
 
-  backdropVec[0] = (float)backdropR / 255.0f;
-  backdropVec[1] = (float)backdropG / 255.0f;
-  backdropVec[2] = (float)backdropB / 255.0f;
-  backdropVec[3] = 1.0f;
-
-  #ifndef SDK_BUILD_ORBIS
-  glUniform1fv(glGetUniformLocation(g2shaderProgramID, "backdropColor"), 4,
-               backdropVec);
-
-  glProgramUniform4f(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "backdropColor"),
-                     (float)backdropR / 255.0f, (float)backdropG / 255.0f,
-                     (float)backdropB / 255.0f, 1.0f);
-  #endif
+  gfxBackend->SetBackdropColor(backdropR, backdropG, backdropB);
 
   // Get the BG priorities
   u16 bg0cnt = isSub ? s_reg_G2S_DB_BG0CNT : s_reg_G2_BG0CNT;
@@ -599,11 +427,12 @@ static void DrawEngine(BOOL isSub) {
   bgPriorities[2] = bg2cnt & (u16)3;
   bgPriorities[3] = bg3cnt & (u16)3;
 
-  #ifndef SDK_BUILD_ORBIS
-  // Set up the BGPriorities in the shader
-  glUniform1iv(glGetUniformLocation(g2shaderProgramID, "bgPriorities"), 4,
-               bgPriorities);
-  #endif
+  int bgPrioritiesBackup[] = {
+    bgPriorities[0],
+    bgPriorities[1],
+    bgPriorities[2],
+    bgPriorities[3]
+  };
 
   // Determine the order to draw the BGs
   bgOrder[0] = 0;
@@ -627,21 +456,7 @@ static void DrawEngine(BOOL isSub) {
     bgPriorities[maxPriorityBG] = 0xFF;
   }
 
-  #ifndef SDK_BUILD_ORBIS
-  // Set up the BGOrder in the shader
-  glUniform1iv(glGetUniformLocation(g2shaderProgramID, "bgOrder"), 4, bgOrder);
-
-  // Clear out the textures
-  for (int i = 0; i < 4; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[0]);
-    glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
-  }
-
-  for (int i = 0; i < 5; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_objTexUnits[0]);
-    glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
-  }
-  #endif
+  gfxBackend->Set2DLayerOrder(bgEnabled, bgOrder, bgPrioritiesBackup);
 
   // Draw the Sprites
   if (isSub) {
@@ -707,101 +522,61 @@ static void DrawEngine(BOOL isSub) {
 
   int drawnOAMs = 0;
 
-  #ifndef SDK_BUILD_ORBIS
   // Draw the BGs
   for (int i = 0; i < 4; i++) {
     u8 curBgNum = bgOrder[i];
 
     if (bgEnabled[bgOrder[i]]) {
       G2SIM_DrawBG(bgOrder[i], bgMode, bg0as3d, isSub);
-    } else {
-      glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[bgOrder[i]]);
-      glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
     }
   }
 
-  // write all OAMs to the textures based on their priorities
-  for (int i = 0; i < 4; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_objTexUnits[i]);
-    glBindTexture(GL_TEXTURE_2D, s_objTextureId[i]);
-    void *oamPixelBuf;
-    switch (i) {
-    case 0:
-      oamPixelBuf = isSub ? oam0sTex : oam0Tex;
-      break;
-    case 1:
-      oamPixelBuf = isSub ? oam1sTex : oam1Tex;
-      break;
-    case 2:
-      oamPixelBuf = isSub ? oam2sTex : oam2Tex;
-      break;
-    case 3:
-      oamPixelBuf = isSub ? oam3sTex : oam3Tex;
-      break;
-    default:
-      // invalid
-      oamPixelBuf = NULL;
-      break;
-    }
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SIM_NDS_SCREEN_WIDTH,
-                    SIM_NDS_SCREEN_HEIGHT * 2, GL_RGBA, GL_UNSIGNED_BYTE,
-                    (void *)oamPixelBuf);
-  }
-
-  glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[0]);
-
-  if (bgEnabled[0]) {
-    if (bg0as3d) {
-      glBindTexture(GL_TEXTURE_2D, g3RenderTextureId);
-    } else {
-      glBindTexture(GL_TEXTURE_2D, s_bgTextureId[0]);
-    }
-  } else {
-    glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
-  }
-
-  // Setup the OBJWindow texture
-  glActiveTexture(GL_TEXTURE0 + s_objWindowTexUnit);
-  glBindTexture(GL_TEXTURE_2D, objWindowTextureId);
   u8 *objWindowBuf = isSub ? objWindowsTex : objWindowTex;
-  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SIM_NDS_SCREEN_WIDTH,
-                  SIM_NDS_SCREEN_HEIGHT * 2, GL_RGBA, GL_UNSIGNED_BYTE,
-                  (void *)objWindowBuf);
-  glProgramUniform1i(
-      g2shaderProgramID,
-      glGetUniformLocation(g2shaderProgramID, "objWindowTexture"),
-      s_objWindowTexUnit);
+
+  if(isSub) {
+    gfxBackend->SetBGTextures(
+      bg0stex,
+      bg1stex,
+      bg2stex,
+      bg3stex
+    );
+
+    gfxBackend->SetOBJTextures(
+      oam0sTex,
+      oam1sTex,
+      oam2sTex,
+      oam3sTex,
+      nullptr
+    );
+  } else {
+    gfxBackend->SetBGTextures(
+      bg0tex,
+      bg1tex,
+      bg2tex,
+      bg3tex
+    );
+
+    gfxBackend->SetOBJTextures(
+      oam0Tex,
+      oam1Tex,
+      oam2Tex,
+      oam3Tex,
+      nullptr
+    );
+  }
+
+  gfxBackend->SetOBJWindowTexture(objWindowBuf);
 
   // Pass BLDCNT, BLDALPHA, and BLDY value to the shader
   u16 bldcnt = isSub ? s_reg_G2S_DB_BLDCNT : s_reg_G2_BLDCNT;
   u16 bldalpha = isSub ? s_reg_G2S_DB_BLDALPHA : s_reg_G2_BLDALPHA;
   u16 bldy = isSub ? s_reg_G2S_DB_BLDY : s_reg_G2_BLDY;
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "bldcnt"), bldcnt);
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "bldalpha"),
-                     bldalpha);
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "bldy"), bldy);
 
   int topScreen = dispSel ? !isSub : isSub;
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "topScreen"),
-                     topScreen);
-
-  // Pass DISPCNT and WINOUT to the shader
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "dispcnt"),
-                     dispcnt);
   u16 winout = isSub ? s_reg_G2S_DB_WINOUT : s_reg_G2_WINOUT;
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "winout"), winout);
 
-  // Pass bg0as3d to the shader
-  glProgramUniform1i(g2shaderProgramID,
-                     glGetUniformLocation(g2shaderProgramID, "bg0as3d"),
-                     bg0as3d);
-  #endif
+  gfxBackend->Set2DParameters(topScreen, dispcnt, winout, bg0as3d);
+  gfxBackend->Set2DBlend(bldcnt, bldalpha, bldy);
 
   // Pass master bright info to the shader
   float masterBrightFactor = isSub
@@ -810,35 +585,13 @@ static void DrawEngine(BOOL isSub) {
   if (masterBrightFactor > 16.0f) {
     masterBrightFactor = 16.0f;
   }
-  #ifndef SDK_BUILD_ORBIS
-  glProgramUniform1f(
-      g2shaderProgramID,
-      glGetUniformLocation(g2shaderProgramID, "inMasterBrightFactor"),
-      masterBrightFactor);
+
   int masterBrightMode = isSub ? ((s_reg_GXS_DB_MASTER_BRIGHT >> 14) & 3)
                                : ((s_reg_GX_MASTER_BRIGHT >> 14) & 3);
-  glProgramUniform1i(
-      g2shaderProgramID,
-      glGetUniformLocation(g2shaderProgramID, "inMasterBrightMode"),
-      masterBrightMode);
 
-  glBindVertexArray(g2vertexArray);
-  glBindBuffer(GL_ARRAY_BUFFER, g2vertexBuffer);
-  #endif
-  DrawScreenQuad();
+  gfxBackend->SetMasterBright(masterBrightFactor, masterBrightMode);
 
-  #ifndef SDK_BUILD_ORBIS
-  // Clear out the textures
-  for (int i = 0; i < 4; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_bgTexUnits[0]);
-    glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
-  }
-
-  for (int i = 0; i < 5; i++) {
-    glActiveTexture(GL_TEXTURE0 + s_objTexUnits[0]);
-    glBindTexture(GL_TEXTURE_2D, dummyScreenTextureId);
-  }
-  #endif
+  gfxBackend->DrawScreenQuad();
 #ifdef SDK_TRACY_ENABLE
   TracyCZoneEnd(ctx);
 #endif
@@ -861,6 +614,8 @@ void *SIM_Render(void *arg) {
   g3State.FlushDrawCall();
   g3State.DrawTransparentItems();
 
+  auto gfxBackend = SIM::GetGraphicsBackendManager().GetBackend();
+
 
   do {
 #ifdef SDK_TRACY_ENABLE
@@ -871,13 +626,7 @@ void *SIM_Render(void *arg) {
       SIM_Net_SendBeaconIndication();
     }
 
-    // Unbind 3D Framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
-    glUseProgram(g2shaderProgramID);
-
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
+    gfxBackend->Activate2D();
 
     int windowHeight;
     int windowWidth;
@@ -1066,29 +815,8 @@ void *SIM_Render(void *arg) {
     glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
   } while (SIM::GUI::IsGameLogicPaused());
-  // Bind 3D Framebuffer & Renderbuffer
-  glBindFramebuffer(GL_FRAMEBUFFER, g3FrameBuffer);
-  glBindRenderbuffer(GL_RENDERBUFFER, g3RenderBufferId);
 
-  // Setup 3D Viewport
-  if (s_reg_GX_POWCNT >> 15) {
-    glViewport(0, SIM_NDS_SCREEN_HEIGHT * s_SIM_config.internalResolutionScale,
-               SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
-               SIM_NDS_SCREEN_HEIGHT * s_SIM_config.internalResolutionScale);
-  } else {
-    glViewport(0, 0,
-               SIM_NDS_SCREEN_WIDTH * s_SIM_config.internalResolutionScale,
-               SIM_NDS_SCREEN_HEIGHT * s_SIM_config.internalResolutionScale);
-  }
-
-  // Activate 3D shader
-  glUseProgram(g3shaderProgramID);
-
-  glEnable(GL_DEPTH_TEST);
-  glEnable(GL_CULL_FACE);
-
-  glCullFace(GL_FRONT);
-  glFrontFace(GL_CW);
+  gfxBackend->Activate3D();
 
   return nullptr;
 }
@@ -1239,8 +967,9 @@ int main(int argc, char *argv[]) {
   SIM::GetCtrdg().Init();
 
   SIM_RenderInit(NULL);
-  SIM::G3::GetGlobalState().InitGlRenderer();
-  SIM::G3::GetGlobalState().GetGlRenderer()->SetShaderProgramId(g3shaderProgramID);
+
+  SIM::GetGraphicsBackendManager().GetBackend()->Init3DRenderer();
+
   SIM::GetTouchCursor().Init();
 
 // Init Sockets (only needed on windows)
