@@ -244,7 +244,7 @@ void GlobalState::FlushDrawCall() {
 			}
 
 			// This creates a GL texture and uploads it to the GPU with glTexImage2D
-            texture = SIM::GetGraphicsBackendManager().GetBackend()->CreateTexture(texImageParam.textureTSize, texImageParam.textureSSize, outTexBuf);
+            texture = SIM::GetGraphicsBackendManager().GetBackend()->CreateTexture(texImageParam.textureSSize, texImageParam.textureTSize, outTexBuf);
 
 			mTextureCache.AddTexture(textureCRC, paletteCRC, texture);
 
