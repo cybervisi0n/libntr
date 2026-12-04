@@ -968,8 +968,6 @@ int main(int argc, char *argv[]) {
 
   SIM_RenderInit(NULL);
 
-  SIM::GetGraphicsBackendManager().GetBackend()->Init3DRenderer();
-
   SIM::GetTouchCursor().Init();
 
 // Init Sockets (only needed on windows)

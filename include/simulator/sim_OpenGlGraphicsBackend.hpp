@@ -9,7 +9,8 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   OpenGlGraphicsBackend();
   virtual ~OpenGlGraphicsBackend();
 
-  void Init3DRenderer() override;
+  void InitTouchCursor() override;
+  void DrawTouchCursor(int x, int y) override;
 
   void Activate2D() override;
   void Activate3D() override;
@@ -32,24 +33,36 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   void SetInternalResolution(int internalRes) override;
   void DrawScreenQuad() override;
 
+  // 3D
+  void ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> drawCall) override;
+  std::shared_ptr<G3::ITexture> CreateTexture(u32 width, u32 height, u8 * data) override;
+  void SetCull(GXCull cull) override;
+
  private:
   // GL Objects
 
   // Shader Program
   unsigned int mG2ShaderProgram = 0;
   unsigned int mG3ShaderProgram = 0;
+  unsigned int mTouchCursorShaderProgram = 0;
 
   // Shader
   int mG2VertexShader = 0;
   int mG2FragmentShader = 0;
   int mG3VertexShader = 0;
   int mG3FragmentShader = 0;
+  int mTouchCursorVertexShader = 0;
+  int mTouchCursorFragmentShader = 0;
 
   // VAOs
   unsigned int mG2VertexArray = 0;
+  unsigned int mG3VertexArray = 0;
+  unsigned int mTouchCursorVertexArray = 0;
 
   // VBOs
   unsigned int mG2VertexBuffer = 0;
+  unsigned int mG3VertexBuffer = 0;
+  unsigned int mTouchCursorVertexBuffer = 0;
   
   // FBOs
   unsigned int mG3FrameBuffer = 0;
@@ -70,6 +83,7 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   unsigned int mInternalResolution = 1;
   bool mBgEnabled[4] = {0};
   bool mBg0As3d = false;
+  int mG3VertexBufferCount = 0;
 };
 
 

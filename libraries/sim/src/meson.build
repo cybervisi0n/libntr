@@ -11,15 +11,14 @@ libsim_srcs = files(
     'sim_Ctrdg.cpp',
     'sim_debug.cpp',
     'sim_NitroMainThread.cpp',
-    'sim_OpenGlGraphicsBackend.cpp',
+    'sim_NullGraphicsBackend.cpp',
     'sim_g2.cpp',
     'sim_g3_c_bridge.cpp',
     'sim_g3_CommandHandler.cpp',
     'sim_g3_CommandProcessor.cpp',
     'sim_g3_DrawCall.cpp',
     'sim_g3_GlobalState.cpp',
-    'sim_g3_GlRenderer.cpp',
-    'sim_g3_Texture.cpp',
+    'sim_g3_NullTexture.cpp',
     'sim_g3_TextureCache.cpp',
     'sim_g3_Utilities.cpp',
     'sim_GraphicsBackendManager.cpp',
@@ -51,6 +50,15 @@ libsim_srcs += files(
     'sim_gui_pad.cpp',
     'sim_gui_utils.cpp'
 )
+endif
+
+if(libsim_supported_graphics_backends.contains('opengl'))
+    libsim_srcs += files(
+        'sim_OpenGlGraphicsBackend.cpp',
+        'sim_g3_OpenGlTexture.cpp'
+    )
+
+    libsim_args += '-DSIM_OPENGL_GRAPHICS_BACKEND_SUPPORT=1'
 endif
 
 if(build_target == 'linux' or build_target == 'win64')

@@ -16,6 +16,7 @@
 #include <simulator/sim_g3_CommandHandler.hpp>
 #include <simulator/sim_g3_GlobalState.hpp>
 #include <simulator/sim_g3_Utilities.hpp>
+#include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim.h>
 
 #ifdef SDK_TRACY_ENABLE
@@ -706,23 +707,7 @@ void PolygonAttrCommand(u32 data)
         attr.alpha = (float)alpha / 31.0f;
     }
 
-    switch(cullMode) {
-        case GX_CULL_ALL:
-            glEnable( GL_CULL_FACE );
-            glCullFace(GL_FRONT_AND_BACK);
-            break;
-        case GX_CULL_FRONT:
-            glEnable( GL_CULL_FACE );
-            glCullFace(GL_BACK);
-            break;
-        case GX_CULL_BACK:
-            glEnable( GL_CULL_FACE );
-            glCullFace(GL_FRONT);
-            break;
-        case GX_CULL_NONE:
-            glDisable( GL_CULL_FACE );
-            break;
-    }
+    SIM::GetGraphicsBackendManager().GetBackend()->SetCull(static_cast<GXCull>(cullMode));
 
     drawCall->SetPolygonAttr(attr);
     return;

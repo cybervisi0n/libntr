@@ -1,5 +1,3 @@
-subdir('src')
-
 libsim_includes = include_directories('include')
 
 sdl2_lib = library('SDL2')
@@ -181,6 +179,15 @@ libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c')
 libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('ouncevk-gl', dirs: '/opt/devkitpro/portlibs/switch2/lib/')])
 endif
 
+libsim_supported_graphics_backends = []
+
+if(build_target != 'orbis')
+    libsim_supported_graphics_backends += [
+        'opengl'
+    ]
+endif
+
+subdir('src')
 
 libsim_cpp_args = libsim_args
 

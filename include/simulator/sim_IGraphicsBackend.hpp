@@ -1,15 +1,23 @@
 #ifndef LIBNTR_SIM_IGRAPHICSBACKEND_HPP
 #define LIBNTR_SIM_IGRAPHICSBACKEND_HPP
 
+#include <memory>
 #include <nitro/types.h>
+#include <nitro/gx/g3.h>
+
+#include "simulator/sim_g3_DrawCall.hpp"
+#include "simulator/sim_g3_ITexture.hpp"
 
 namespace SIM {
 class IGraphicsBackend {
  public:
   virtual ~IGraphicsBackend() = default;
 
-  // Initialize the 3D renderer
-  virtual void Init3DRenderer() = 0;
+  // Initialize the Touch Cursor
+  virtual void InitTouchCursor() = 0;
+  
+  // Draw the touch cursor
+  virtual void DrawTouchCursor(int x, int y) = 0;
 
   // performs setup necessary to do 2D screen rendering
   virtual void Activate2D() = 0;
@@ -66,6 +74,19 @@ class IGraphicsBackend {
 
   // draws the screen quad with current screen textures/parameters
   virtual void DrawScreenQuad() = 0;
+
+
+  // 3D Functionality
+
+  // Process a G3 draw call
+  virtual void ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> drawCall) = 0;
+
+  // Create a texture object that implements ITexture
+  // Texture data shall be RGBA8 format
+  virtual std::shared_ptr<G3::ITexture> CreateTexture(u32 width, u32 height, u8 * data) = 0;
+
+  // Set the culling mode
+  virtual void SetCull(GXCull cull) = 0;
 };
 
 

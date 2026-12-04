@@ -8,7 +8,16 @@
 namespace SIM {
 
 enum class GraphicsBackendType {
-    OpenGl,
+    Null, /* No graphics */
+    OpenGl, /* OpenGL 4.2 */
+
+    // Planned
+    OpenGles, /* OpenGL ES 2 */
+    Vulkan, /* Vulkan TBD */
+    Nvn, /* NX NVN */
+    FlipperGx, /* GX on the Wii/GC */
+    Rsx, /* PS3 RSX */
+
 
     Count
 };
