@@ -1,5 +1,6 @@
 #include "simulator/sim_GraphicsBackendManager.hpp"
 #include <SDL2/SDL_video.h>
+#include <string>
 
 #include "simulator/sim.h"
 #include "simulator/config/sim_config.h"
