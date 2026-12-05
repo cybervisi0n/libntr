@@ -11,7 +11,6 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim.h>
 #include <simulator/sim_audio.h>
 #include <simulator/sim_net.h>
-#include <simulator/sim_shaders.hpp>
 #include <simulator/sim_g3_GlobalState.hpp>
 #include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim_Input.hpp>
