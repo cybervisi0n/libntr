@@ -16,6 +16,12 @@ class IGraphicsBackend {
   // Returns the name of the graphics backend as a string
   virtual const char * GetName() = 0;
 
+  // Swap buffers/present display
+  virtual void SwapBuffers() = 0;
+
+  // Clear the display
+  virtual void Clear() = 0;
+
   // Initialize the Touch Cursor
   virtual void InitTouchCursor() = 0;
   

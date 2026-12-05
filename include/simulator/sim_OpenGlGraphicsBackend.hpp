@@ -11,6 +11,9 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
 
   const char * GetName() override;
 
+  void SwapBuffers() override;
+  void Clear() override;
+
   void InitTouchCursor() override;
   void DrawTouchCursor(int x, int y) override;
 

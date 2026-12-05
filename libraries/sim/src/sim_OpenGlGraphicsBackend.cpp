@@ -194,6 +194,15 @@ const char * OpenGlGraphicsBackend::GetName() {
   return "OpenGL";
 }
 
+void OpenGlGraphicsBackend::SwapBuffers() {
+  SDL_GL_SwapWindow(SIM_GetSDLWindow());
+}
+
+void OpenGlGraphicsBackend::Clear() {
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+}
+
 void OpenGlGraphicsBackend::InitTouchCursor() {
   glGenVertexArrays(1, &mTouchCursorVertexArray);
   glBindVertexArray(mTouchCursorVertexArray);

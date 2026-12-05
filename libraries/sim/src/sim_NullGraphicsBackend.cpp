@@ -18,6 +18,14 @@ const char * NullGraphicsBackend::GetName() {
   return "Null GPU";
 }
 
+void NullGraphicsBackend::SwapBuffers() {
+
+}
+
+void NullGraphicsBackend::Clear() {
+  
+}
+
 void NullGraphicsBackend::InitTouchCursor() {
 
 }

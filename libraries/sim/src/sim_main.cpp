@@ -321,7 +321,7 @@ void *SIM_RenderInit(void *arg) {
 
   GLchar *errorBuf;
 
-  SDL_GL_SwapWindow(window);
+  SIM::GetGraphicsBackendManager().GetBackend()->SwapBuffers();
 
   // Setup ImGui
   #ifndef SDK_BUILD_ORBIS
@@ -630,7 +630,7 @@ void *SIM_Render(void *arg) {
       viewY = 0;
     }
 
-    glViewport(viewX, viewY, viewWidth, viewHeight);
+    gfxBackend->SetViewport(viewX, viewY, viewWidth, viewHeight);
 
     // Set up the bounding box of the touch panel
     if (s_SIM_config.swapScreens) {
@@ -752,7 +752,7 @@ void *SIM_Render(void *arg) {
       }
     }
 
-    SDL_GL_SwapWindow(window);
+    gfxBackend->SwapBuffers();
 
     if(sChangeInternalResAfterRender) {
       SIM_SetInternalResolution(sPendingInternalRes);
@@ -771,15 +771,10 @@ void *SIM_Render(void *arg) {
 #endif
 
     s_numG3CommandsThisFrame = 0;
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    gfxBackend->Clear();
     auto polygonAttr = SIM::G3::GetGlobalState().GetCurrentDrawCall()->GetPolygonAttr();
     polygonAttr.alpha = 1.0f;
     SIM::G3::GetGlobalState().GetCurrentDrawCall()->SetPolygonAttr(polygonAttr);
-    
-
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
   } while (SIM::GUI::IsGameLogicPaused());
 
