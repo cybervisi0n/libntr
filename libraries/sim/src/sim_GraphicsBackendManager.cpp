@@ -15,6 +15,7 @@
 #ifdef SIM_VULKAN_GRAPHICS_BACKEND_SUPPORT
 #include <SDL2/SDL_vulkan.h>
 #include <vulkan/vulkan.hpp>
+#include "simulator/sim_VulkanGraphicsBackend.hpp"
 #endif
 #include "simulator/sim_RenderContextManager.hpp"
 
@@ -121,6 +122,11 @@ void GraphicsBackendManager::SetGraphicsBackendType(const GraphicsBackendType ba
         #ifdef SIM_OPENGL_GRAPHICS_BACKEND_SUPPORT
         case GraphicsBackendType::OpenGl:
             mGraphicsBackend = std::make_shared<OpenGlGraphicsBackend>();
+            break;
+        #endif
+        #ifdef SIM_VULKAN_GRAPHICS_BACKEND_SUPPORT
+        case GraphicsBackendType::Vulkan:
+            mGraphicsBackend = std::make_shared<VulkanGraphicsBackend>();
             break;
         #endif
         default:

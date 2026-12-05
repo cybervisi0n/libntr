@@ -463,19 +463,19 @@ static const char * GraphicsBackendToString(SIM_config_graphics_backend_type bac
 
 static SIM_config_graphics_backend_type StringToGraphicsBackend(const char * str)
 {
-    SIM_CTRDG_Slot2Type ret = SIM_CTRDG_SLOT2TYPE_NOTHING;
+    SIM_config_graphics_backend_type ret = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
 
     if(strcmp(str, "opengl") == 0) {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_OPENGL;
     } else if(strcmp(str, "opengles") == 0){
         ret = SIM_CONFIG_GRAPHICS_BACKEND_OPENGLES;
-    } else if(strcmp(str, "vulkan")) {
+    } else if(strcmp(str, "vulkan") == 0) {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_VULKAN;
-    } else if(strcmp(str, "nvn")) {
+    } else if(strcmp(str, "nvn") == 0) {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_NVN;
-    } else if(strcmp(str, "gx")) {
+    } else if(strcmp(str, "gx") == 0) {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_FLIPPER_GX;
-    } else if(strcmp(str, "rsx")) {
+    } else if(strcmp(str, "rsx") == 0) {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_RSX;
     } else {
         ret = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
