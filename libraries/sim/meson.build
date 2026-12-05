@@ -187,6 +187,14 @@ if(build_target != 'orbis')
     ]
 endif
 
+if(build_target == 'linux')
+    libsim_supported_graphics_backends += [
+        'vulkan'
+    ]
+
+    libsim_dependencies += declare_dependency(dependencies: [meson.get_compiler('c').find_library('vulkan')])
+endif
+
 subdir('src')
 
 libsim_cpp_args = libsim_args

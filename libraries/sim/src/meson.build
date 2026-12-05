@@ -60,6 +60,13 @@ if(libsim_supported_graphics_backends.contains('opengl'))
 
     libsim_args += '-DSIM_OPENGL_GRAPHICS_BACKEND_SUPPORT=1'
 endif
+if(libsim_supported_graphics_backends.contains('vulkan'))
+    libsim_srcs += files(
+        'sim_VulkanGraphicsBackend.cpp'
+    )
+
+    libsim_args += '-DSIM_VULKAN_GRAPHICS_BACKEND_SUPPORT=1'
+endif
 
 if(build_target == 'linux' or build_target == 'win64')
 libsim_srcs += files(
