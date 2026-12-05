@@ -9,6 +9,8 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   OpenGlGraphicsBackend();
   virtual ~OpenGlGraphicsBackend();
 
+  const char * GetName() override;
+
   void InitTouchCursor() override;
   void DrawTouchCursor(int x, int y) override;
 

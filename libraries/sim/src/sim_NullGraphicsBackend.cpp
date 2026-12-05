@@ -14,6 +14,10 @@ NullGraphicsBackend::~NullGraphicsBackend() {
     
 }
 
+const char * NullGraphicsBackend::GetName() {
+  return "Null GPU";
+}
+
 void NullGraphicsBackend::InitTouchCursor() {
 
 }

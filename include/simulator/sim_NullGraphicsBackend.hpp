@@ -15,6 +15,8 @@ class NullGraphicsBackend : public IGraphicsBackend {
   NullGraphicsBackend();
   virtual ~NullGraphicsBackend();
 
+  const char * GetName() override;
+
   void InitTouchCursor() override;
   void DrawTouchCursor(int x, int y) override;
 

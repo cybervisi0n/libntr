@@ -190,6 +190,10 @@ OpenGlGraphicsBackend::~OpenGlGraphicsBackend() {
     
 }
 
+const char * OpenGlGraphicsBackend::GetName() {
+  return "OpenGL";
+}
+
 void OpenGlGraphicsBackend::InitTouchCursor() {
   glGenVertexArrays(1, &mTouchCursorVertexArray);
   glBindVertexArray(mTouchCursorVertexArray);

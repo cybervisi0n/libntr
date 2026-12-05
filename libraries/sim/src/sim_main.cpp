@@ -39,7 +39,6 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_NitroMainThread.hpp>
 #include <simulator/sim_Ctrdg.hpp>
 #include "sim_TouchCursor.hpp"
-#include "sim_ShaderCompiler.hpp"
 
 #include <math.h>
 #include <time.h>
@@ -130,37 +129,6 @@ u8 OBJWindow[2][256];
 
 GXVRamBGExtPltt s_SIM_GXBgExtPltt;
 GXVRamSubBGExtPltt s_SIM_GXSubBgExtPltt;
-
-// FBOs
-static GLuint g3FrameBuffer;
-static GLuint g2FrameBuffer;
-
-// Texture Objects
-GLuint s_bgTextureId[4];
-GLuint s_objTextureId[5];
-static GLuint g2TextureId;
-static GLuint g3RenderTextureId;
-static GLuint dummyScreenTextureId;
-static GLuint objWindowTextureId;
-
-GLint s_bgTexUnits[] = {0, 1, 2, 3};
-static GLint s_objTexUnits[] = {4, 5, 6, 7, 8};
-static GLint s_objWindowTexUnit = 9;
-
-// VAOs
-static GLuint g2vertexArray;
-
-// VBOs
-static GLuint g2vertexBuffer;
-
-// RBOs
-static GLuint g3RenderBufferId;
-
-// Shaders
-static GLint g2VertexShader;
-static GLint g2FragmentShader;
-static GLint myVertexShader;
-static GLint myFragmentShader;
 
 // GL Context
 static SDL_GLContext context;
@@ -348,9 +316,8 @@ void *SIM_RenderInit(void *arg) {
 
   SIM::GetGraphicsBackendManager().Init();
 
-  GLenum glErrCode;
-  GLint status;
-  GLint logSize = 0;
+  windowTitle += " [" + std::string(SIM::GetGraphicsBackendManager().GetBackend()->GetName()) + "]";
+  SDL_SetWindowTitle(window, windowTitle.c_str());
 
   GLchar *errorBuf;
 

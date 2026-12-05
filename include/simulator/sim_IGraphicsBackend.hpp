@@ -13,6 +13,9 @@ class IGraphicsBackend {
  public:
   virtual ~IGraphicsBackend() = default;
 
+  // Returns the name of the graphics backend as a string
+  virtual const char * GetName() = 0;
+
   // Initialize the Touch Cursor
   virtual void InitTouchCursor() = 0;
   
