@@ -4,6 +4,7 @@
 #include "simulator/sim_IGraphicsBackend.hpp"
 
 #include <memory>
+#include <SDL2/SDL.h>
 
 namespace SIM {
 
@@ -27,16 +28,21 @@ class GraphicsBackendManager {
   GraphicsBackendManager();
   ~GraphicsBackendManager();
 
-  // Initialize the graphics backend manager, create and start up the currently configured graphics backend
-  void Init();
+  // Create a window with the graphics backend
+  SDL_Window * CreateSDLWindow(GraphicsBackendType backendType, const int width, const int height, const std::string& windowTitle);
 
   // Shuts down current graphics backend if it exists, creates and starts up a graphics backend of the new type
   void SetGraphicsBackendType(const GraphicsBackendType backendType);
   inline std::shared_ptr<IGraphicsBackend> GetBackend() { return mGraphicsBackend; }
 
+  // Returns the render context if the current graphics backend has one, otherwise returns a null pointer
+  inline void * GetContext() { return mContext; }
+
  private:
   GraphicsBackendType mGraphicsBackendType = GraphicsBackendType::Count;
   std::shared_ptr<IGraphicsBackend> mGraphicsBackend = nullptr;
+
+  void * mContext = nullptr;
 };
 
 GraphicsBackendManager& GetGraphicsBackendManager();

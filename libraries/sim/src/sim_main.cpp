@@ -8,7 +8,6 @@ extern "C" int NitroSpMain(void *arg);
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 
-#include <simulator/sim_opengl.h>
 #include <simulator/sim.h>
 #include <simulator/sim_audio.h>
 #include <simulator/sim_net.h>
@@ -130,9 +129,6 @@ u8 OBJWindow[2][256];
 GXVRamBGExtPltt s_SIM_GXBgExtPltt;
 GXVRamSubBGExtPltt s_SIM_GXSubBgExtPltt;
 
-// GL Context
-static SDL_GLContext context;
-
 static SDL_Window *window;
 
 u8 s_SIM_dbg_dumpSound = 0;
@@ -230,13 +226,6 @@ void *SIM_RenderInit(void *arg) {
            SDL_INIT_JOYSTICK);
   SIM_Audio_Init(44100);
 
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-  SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-  SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-  SDL_GL_SetSwapInterval(s_SIM_config.vsyncInterval);
-
   u32 windowHeight;
   u32 windowWidth;
 
@@ -292,29 +281,13 @@ void *SIM_RenderInit(void *arg) {
                   std::string(makerCode) + "]";
   }
 
-  window = SDL_CreateWindow(
-      windowTitle.c_str(), 100, 100, windowWidth, windowHeight,
-      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL
-      #if defined(SDK_BUILD_WIN64) || defined(SDK_BUILD_LINUX)
-      | SDL_WINDOW_RESIZABLE
-      #endif
-    );
-  context = SDL_GL_CreateContext(window);
-
-  SIM::InitRenderContextManager(window, context);
+  window = SIM::GetGraphicsBackendManager().CreateSDLWindow(static_cast<SIM::GraphicsBackendType>(s_SIM_config.graphicsBackend), windowWidth, windowHeight, windowTitle);
 
   #if defined(SDK_BUILD_LINUX) || defined(SDK_BUILD_WIN64)
   if(s_SIM_config.fullScreen) {
     SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
   }
   #endif
-
-  #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE) && !defined(SDK_BUILD_ORBIS)
-  //OpenGL is static linked on PS5
-  gladLoadGLLoader(SDL_GL_GetProcAddress);
-  #endif
-
-  SIM::GetGraphicsBackendManager().Init();
 
   windowTitle += " [" + std::string(SIM::GetGraphicsBackendManager().GetBackend()->GetName()) + "]";
   SDL_SetWindowTitle(window, windowTitle.c_str());
@@ -325,7 +298,9 @@ void *SIM_RenderInit(void *arg) {
 
   // Setup ImGui
   #ifndef SDK_BUILD_ORBIS
-  SIM::GUI::Init(window, context);
+  if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+    SIM::GUI::Init(window, SIM::GetGraphicsBackendManager().GetContext());
+  }
   #endif
 
   #ifdef SDK_BUILD_PROSPERO
@@ -565,11 +540,7 @@ static void DrawEngine(BOOL isSub) {
 }
 
 
-
-
 void *SIM_Render(void *arg) {
-
-  
   char c;
   u8 r;
   u8 g;
@@ -682,8 +653,10 @@ void *SIM_Render(void *arg) {
     SIM::Input::Process();
 
     #ifndef SDK_BUILD_ORBIS
-    SIM::GUI::NewFrame();
-    SIM::GUI::Main();
+    if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+      SIM::GUI::NewFrame();
+      SIM::GUI::Main();
+    }
     #endif
 
     memset(bgtex, 0,
@@ -725,7 +698,9 @@ void *SIM_Render(void *arg) {
     *((u32 *)HW_VBLANK_COUNT_BUF) = *((u32 *)HW_VBLANK_COUNT_BUF) + 1;
 
     #ifndef SDK_BUILD_ORBIS
-    SIM::GUI::Render();
+    if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+      SIM::GUI::Render();
+    }
     #endif
 
     // Calculate frametime
@@ -797,8 +772,7 @@ void SIM_PreRenderVBlank() { SDL_SemPost(vcountVblankSemaphore); }
 
 void SIM_PostRenderVBlank() {
   if (G3SIM_SwapBuffersCalledThisFrame()) {
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    SIM::GetGraphicsBackendManager().GetBackend()->Clear();
     G3SIM_ResetSwapBuffersCall();
   }
   // Reset Vcount
