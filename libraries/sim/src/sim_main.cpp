@@ -8,11 +8,9 @@ extern "C" int NitroSpMain(void *arg);
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
 
-#include <simulator/sim_opengl.h>
 #include <simulator/sim.h>
 #include <simulator/sim_audio.h>
 #include <simulator/sim_net.h>
-#include <simulator/sim_shaders.hpp>
 #include <simulator/sim_g3_GlobalState.hpp>
 #include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim_Input.hpp>
@@ -39,7 +37,6 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_NitroMainThread.hpp>
 #include <simulator/sim_Ctrdg.hpp>
 #include "sim_TouchCursor.hpp"
-#include "sim_ShaderCompiler.hpp"
 
 #include <math.h>
 #include <time.h>
@@ -130,40 +127,6 @@ u8 OBJWindow[2][256];
 
 GXVRamBGExtPltt s_SIM_GXBgExtPltt;
 GXVRamSubBGExtPltt s_SIM_GXSubBgExtPltt;
-
-// FBOs
-static GLuint g3FrameBuffer;
-static GLuint g2FrameBuffer;
-
-// Texture Objects
-GLuint s_bgTextureId[4];
-GLuint s_objTextureId[5];
-static GLuint g2TextureId;
-static GLuint g3RenderTextureId;
-static GLuint dummyScreenTextureId;
-static GLuint objWindowTextureId;
-
-GLint s_bgTexUnits[] = {0, 1, 2, 3};
-static GLint s_objTexUnits[] = {4, 5, 6, 7, 8};
-static GLint s_objWindowTexUnit = 9;
-
-// VAOs
-static GLuint g2vertexArray;
-
-// VBOs
-static GLuint g2vertexBuffer;
-
-// RBOs
-static GLuint g3RenderBufferId;
-
-// Shaders
-static GLint g2VertexShader;
-static GLint g2FragmentShader;
-static GLint myVertexShader;
-static GLint myFragmentShader;
-
-// GL Context
-static SDL_GLContext context;
 
 static SDL_Window *window;
 
@@ -262,13 +225,6 @@ void *SIM_RenderInit(void *arg) {
            SDL_INIT_JOYSTICK);
   SIM_Audio_Init(44100);
 
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-  SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-  SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-  SDL_GL_SetSwapInterval(s_SIM_config.vsyncInterval);
-
   u32 windowHeight;
   u32 windowWidth;
 
@@ -324,16 +280,7 @@ void *SIM_RenderInit(void *arg) {
                   std::string(makerCode) + "]";
   }
 
-  window = SDL_CreateWindow(
-      windowTitle.c_str(), 100, 100, windowWidth, windowHeight,
-      SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL
-      #if defined(SDK_BUILD_WIN64) || defined(SDK_BUILD_LINUX)
-      | SDL_WINDOW_RESIZABLE
-      #endif
-    );
-  context = SDL_GL_CreateContext(window);
-
-  SIM::InitRenderContextManager(window, context);
+  window = SIM::GetGraphicsBackendManager().CreateSDLWindow(static_cast<SIM::GraphicsBackendType>(s_SIM_config.graphicsBackend), windowWidth, windowHeight, windowTitle);
 
   #if defined(SDK_BUILD_LINUX) || defined(SDK_BUILD_WIN64)
   if(s_SIM_config.fullScreen) {
@@ -341,24 +288,18 @@ void *SIM_RenderInit(void *arg) {
   }
   #endif
 
-  #if !defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_OUNCE) && !defined(SDK_BUILD_ORBIS)
-  //OpenGL is static linked on PS5
-  gladLoadGLLoader(SDL_GL_GetProcAddress);
-  #endif
-
-  SIM::GetGraphicsBackendManager().Init();
-
-  GLenum glErrCode;
-  GLint status;
-  GLint logSize = 0;
+  windowTitle += " [" + std::string(SIM::GetGraphicsBackendManager().GetBackend()->GetName()) + "]";
+  SDL_SetWindowTitle(window, windowTitle.c_str());
 
   GLchar *errorBuf;
 
-  SDL_GL_SwapWindow(window);
+  SIM::GetGraphicsBackendManager().GetBackend()->SwapBuffers();
 
   // Setup ImGui
   #ifndef SDK_BUILD_ORBIS
-  SIM::GUI::Init(window, context);
+  if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+    SIM::GUI::Init(window, SIM::GetGraphicsBackendManager().GetContext());
+  }
   #endif
 
   #ifdef SDK_BUILD_PROSPERO
@@ -598,11 +539,7 @@ static void DrawEngine(BOOL isSub) {
 }
 
 
-
-
 void *SIM_Render(void *arg) {
-
-  
   char c;
   u8 r;
   u8 g;
@@ -663,7 +600,7 @@ void *SIM_Render(void *arg) {
       viewY = 0;
     }
 
-    glViewport(viewX, viewY, viewWidth, viewHeight);
+    gfxBackend->SetViewport(viewX, viewY, viewWidth, viewHeight);
 
     // Set up the bounding box of the touch panel
     if (s_SIM_config.swapScreens) {
@@ -715,8 +652,10 @@ void *SIM_Render(void *arg) {
     SIM::Input::Process();
 
     #ifndef SDK_BUILD_ORBIS
-    SIM::GUI::NewFrame();
-    SIM::GUI::Main();
+    if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+      SIM::GUI::NewFrame();
+      SIM::GUI::Main();
+    }
     #endif
 
     memset(bgtex, 0,
@@ -758,7 +697,9 @@ void *SIM_Render(void *arg) {
     *((u32 *)HW_VBLANK_COUNT_BUF) = *((u32 *)HW_VBLANK_COUNT_BUF) + 1;
 
     #ifndef SDK_BUILD_ORBIS
-    SIM::GUI::Render();
+    if(s_SIM_config.graphicsBackend == SIM_CONFIG_GRAPHICS_BACKEND_OPENGL) {
+      SIM::GUI::Render();
+    }
     #endif
 
     // Calculate frametime
@@ -785,7 +726,7 @@ void *SIM_Render(void *arg) {
       }
     }
 
-    SDL_GL_SwapWindow(window);
+    gfxBackend->SwapBuffers();
 
     if(sChangeInternalResAfterRender) {
       SIM_SetInternalResolution(sPendingInternalRes);
@@ -804,15 +745,10 @@ void *SIM_Render(void *arg) {
 #endif
 
     s_numG3CommandsThisFrame = 0;
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    gfxBackend->Clear();
     auto polygonAttr = SIM::G3::GetGlobalState().GetCurrentDrawCall()->GetPolygonAttr();
     polygonAttr.alpha = 1.0f;
     SIM::G3::GetGlobalState().GetCurrentDrawCall()->SetPolygonAttr(polygonAttr);
-    
-
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
   } while (SIM::GUI::IsGameLogicPaused());
 
@@ -835,8 +771,7 @@ void SIM_PreRenderVBlank() { SDL_SemPost(vcountVblankSemaphore); }
 
 void SIM_PostRenderVBlank() {
   if (G3SIM_SwapBuffersCalledThisFrame()) {
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    SIM::GetGraphicsBackendManager().GetBackend()->Clear();
     G3SIM_ResetSwapBuffersCall();
   }
   // Reset Vcount
@@ -969,8 +904,6 @@ int main(int argc, char *argv[]) {
   SIM::GetCtrdg().Init();
 
   SIM_RenderInit(NULL);
-
-  SIM::GetGraphicsBackendManager().GetBackend()->Init3DRenderer();
 
   SIM::GetTouchCursor().Init();
 

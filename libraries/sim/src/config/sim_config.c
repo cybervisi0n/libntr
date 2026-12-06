@@ -26,6 +26,8 @@ static const char * ScreenLayoutTypeToString(SIM_config_screen_layout_type layou
 static SIM_config_screen_layout_type StringToScreenLayoutType(const char * str);
 static const char * Slot2TypeToString(SIM_CTRDG_Slot2Type deviceType);
 static SIM_CTRDG_Slot2Type StringToSlot2Type(const char * str);
+static const char * GraphicsBackendToString(SIM_config_graphics_backend_type backend);
+static SIM_config_graphics_backend_type StringToGraphicsBackend(const char * str);
 
 
 static int IniHandler(void* user, const char* section, const char* name,
@@ -65,6 +67,10 @@ static int IniHandler(void* user, const char* section, const char* name,
     }
     if(MATCH("General", "CapFrameRate")) {
         config->capFrameRate = StringToBool(value);
+    }
+
+    if(MATCH("General", "GraphicsBackend")) {
+        config->graphicsBackend = StringToGraphicsBackend(value);
     }
 
     if(MATCH("General", "MacAddr")) {
@@ -435,6 +441,59 @@ static SIM_CTRDG_Slot2Type StringToSlot2Type(const char * str)
 }
 
 
+static const char * GraphicsBackendToString(SIM_config_graphics_backend_type backend) {
+    const char * ret = "";
+    switch(backend) {
+        default:
+        case SIM_CONFIG_GRAPHICS_BACKEND_NULL:
+            ret = "null";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_OPENGL:
+            ret = "opengl";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_OPENGLES:
+            ret = "opengles";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_VULKAN:
+            ret = "vulkan";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_NVN:
+            ret = "nvn";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_FLIPPER_GX:
+            ret = "gx";
+            break;
+        case SIM_CONFIG_GRAPHICS_BACKEND_RSX:
+            ret = "rsx";
+            break;
+    }
+
+    return ret;
+}
+
+static SIM_config_graphics_backend_type StringToGraphicsBackend(const char * str)
+{
+    SIM_config_graphics_backend_type ret = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
+
+    if(strcmp(str, "opengl") == 0) {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_OPENGL;
+    } else if(strcmp(str, "opengles") == 0){
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_OPENGLES;
+    } else if(strcmp(str, "vulkan") == 0) {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_VULKAN;
+    } else if(strcmp(str, "nvn") == 0) {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_NVN;
+    } else if(strcmp(str, "gx") == 0) {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_FLIPPER_GX;
+    } else if(strcmp(str, "rsx") == 0) {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_RSX;
+    } else {
+        ret = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
+    }
+    
+    return ret;
+}
+
 
 // Loads the configuration file. If it does not exist, return false
 BOOL SIM_Config_LoadConfigFile(SIM_config_type * aConfig)
@@ -469,6 +528,11 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     aConfig->swapScreens = FALSE;
     aConfig->vsyncInterval = 1;
     aConfig->capFrameRate = TRUE;
+#ifdef SIM_OPENGL_GRAPHICS_BACKEND_SUPPORT
+    aConfig->graphicsBackend = SIM_CONFIG_GRAPHICS_BACKEND_OPENGL;
+#else
+    aConfig->graphicsBackend = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
+#endif
     aConfig->masterVolume = 64;
 #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
     aConfig->useTouchCursor = TRUE;
@@ -583,6 +647,7 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "SwapScreens=%s\n", BoolToString(aConfig->swapScreens));
     fprintf(configFile, "VsyncInterval=%d\n", aConfig->vsyncInterval);
     fprintf(configFile, "CapFrameRate=%s\n", BoolToString(aConfig->capFrameRate));
+    fprintf(configFile, "GraphicsBackend=%s\n", GraphicsBackendToString(aConfig->graphicsBackend));
     fprintf(configFile, "MacAddr=%02x%02x%02x%02x%02x%02x\n", aConfig->macAddr[0],
                                                               aConfig->macAddr[1],
                                                               aConfig->macAddr[2],

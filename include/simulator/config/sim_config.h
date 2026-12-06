@@ -11,6 +11,20 @@ typedef enum {
     SIM_CONFIG_SCREEN_LAYOUT_LARGE /* One large screen and one small screen next to it */
 } SIM_config_screen_layout_type;
 
+// TODO: migrate sim config to c++ so that we dont have to keep this in sync with GraphicsBackendManager.hpp
+typedef enum {
+    SIM_CONFIG_GRAPHICS_BACKEND_NULL,
+    SIM_CONFIG_GRAPHICS_BACKEND_OPENGL,
+
+    SIM_CONFIG_GRAPHICS_BACKEND_OPENGLES,
+    SIM_CONFIG_GRAPHICS_BACKEND_VULKAN,
+    SIM_CONFIG_GRAPHICS_BACKEND_NVN,
+    SIM_CONFIG_GRAPHICS_BACKEND_FLIPPER_GX,
+    SIM_CONFIG_GRAPHICS_BACKEND_RSX,
+
+    SIM_CONFIG_GRAPHICS_BACKEND_COUNT
+} SIM_config_graphics_backend_type;
+
 #define SIM_CONFIG_JOY_HAT_MASK (0x10000)
 #define SIM_CONFIG_JOY_AXIS_PLUS_MASK (0x20000)
 #define SIM_CONFIG_JOY_AXIS_MINUS_MASK (0x40000)
@@ -83,6 +97,7 @@ typedef struct {
     BOOL swapScreens; /* Swap screen positions */
     u8 vsyncInterval; /* Vertical sync interval. Set to 0 to disable vsync, 1 every vblank, 2 every second vblank etc*/
     u8 capFrameRate; /* Should the frame rate be capped to 60 fps? */
+    SIM_config_graphics_backend_type graphicsBackend; /* Which graphics backend to use */
     u8 macAddr[6]; /* MAC address */
     SIM_config_pad_settings_type padSettings; /* Input pad settings */
     NVRAMConfig osNvramConfig; /* OS NVRAM config */

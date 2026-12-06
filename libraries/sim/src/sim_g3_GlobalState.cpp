@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "simulator/sim_g3_Utilities.hpp"
+#include "simulator/sim_GraphicsBackendManager.hpp"
 #include "simulator/sim_crc32.h"
 
 #include <nitro/fx/fx.h>
@@ -34,7 +35,6 @@ GlobalState::~GlobalState() {
 
 void GlobalState::Init() {
     mCurrentDrawCall = std::make_shared<DrawCall>();
-    mGlRenderer = std::make_shared<GlRenderer>();
 
     // Initialize Matrix Stacks
     for(auto& matrix : mPositionStack) {
@@ -57,10 +57,6 @@ void GlobalState::Init() {
     mCurrentVectorMatrix = Identity44;
     mCurrentTextureMatrix = Identity44;
     mCurrentClipMatrix = Identity44;
-}
-
-void GlobalState::InitGlRenderer() {
-    mGlRenderer->Init();
 }
 
 void GlobalState::SubmitPolygon(int numVerts) {
@@ -191,14 +187,14 @@ void GlobalState::SubmitPolygon(int numVerts) {
 void GlobalState::FlushDrawCall() {
     // Handle texture info from current drawCall
     u8 * texBuf = nullptr;
-	std::shared_ptr<Texture> texture = nullptr;
+	std::shared_ptr<ITexture> texture = nullptr;
     auto texImageParam = mCurrentDrawCall->GetTexImageParam();
 
 	u8 * vramTex = (u8*)((u64)GetTexturePointer() + texImageParam.textureOffset);
 	u8 * vramPltt = (u8*)((u64)GetTexturePalettePointer() + mCurrentDrawCall->GetTexPaletteBase());
 
     if(texImageParam.textureFormat != GX_TEXFMT_NONE && vramTex != nullptr && GetTexturePointer() != nullptr) {
-		GLuint g3TextureId;
+		unsigned int g3TextureId;
 		u16 * colorAddr = (u16*)vramPltt;
 
 		//Calculate the texture + palette CRC
@@ -248,7 +244,7 @@ void GlobalState::FlushDrawCall() {
 			}
 
 			// This creates a GL texture and uploads it to the GPU with glTexImage2D
-			texture = std::make_shared<SIM::G3::Texture>(texImageParam.textureTSize, texImageParam.textureSSize, outTexBuf);
+            texture = SIM::GetGraphicsBackendManager().GetBackend()->CreateTexture(texImageParam.textureSSize, texImageParam.textureTSize, outTexBuf);
 
 			mTextureCache.AddTexture(textureCRC, paletteCRC, texture);
 
@@ -302,13 +298,13 @@ void GlobalState::FlushDrawCall() {
         return;
     }
 
-    mGlRenderer->Draw(mCurrentDrawCall);
+    SIM::GetGraphicsBackendManager().GetBackend()->ProcessG3DrawCall(mCurrentDrawCall);
     mCurrentDrawCall->ClearVerts();
 }
 
 void GlobalState::DrawTransparentItems() {
     for(auto drawCall : mTransparentDrawCalls) {
-        mGlRenderer->Draw(drawCall);
+        SIM::GetGraphicsBackendManager().GetBackend()->ProcessG3DrawCall(drawCall);
     }
 
     mTransparentDrawCalls.clear();

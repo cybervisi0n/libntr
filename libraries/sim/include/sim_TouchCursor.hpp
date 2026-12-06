@@ -17,19 +17,8 @@ class TouchCursor {
   void Init();
   void Draw();
 
-  unsigned int mVertexArray;
-  unsigned int mVertexBuffer;
-  unsigned int mShaderProgramId;
-  int mVertexShader;
-  int mFragmentShader;
-
   int mX = 0;
   int mY = 0;
-
-  struct Vertex {
-    float coords[3];
-    float texCoords[2];
-  };
 };
 
 TouchCursor& GetTouchCursor();
