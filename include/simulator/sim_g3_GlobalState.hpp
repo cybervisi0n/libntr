@@ -6,7 +6,6 @@
 #include <nitro/gx/g3.h>
 #include <nitro/gx/gx_vramcnt.h>
 #include "simulator/sim_g3_DrawCall.hpp"
-#include "simulator/sim_g3_GlRenderer.hpp"
 #include "simulator/sim_g3_TextureCache.hpp"
 
 #include <array>
@@ -57,7 +56,6 @@ class GlobalState {
   ~GlobalState();
 
   void Init();
-  void InitGlRenderer();
 
   void SubmitPolygon(int numVerts);
 
@@ -102,7 +100,6 @@ class GlobalState {
   inline GXVRamTexPltt GetVramTexPalette() { return mVramTexPalette; }
   void * GetTexturePointer();
   void * GetTexturePalettePointer();
-  inline std::shared_ptr<GlRenderer> GetGlRenderer() { return mGlRenderer; }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);
@@ -171,7 +168,6 @@ class GlobalState {
   
   std::shared_ptr<DrawCall> mCurrentDrawCall = nullptr;
   std::vector<std::shared_ptr<DrawCall>> mTransparentDrawCalls = {};
-  std::shared_ptr<GlRenderer> mGlRenderer = nullptr;
 
   float mNextTexCoordS = 0.0f;
   float mNextTexCoordT = 0.0f;

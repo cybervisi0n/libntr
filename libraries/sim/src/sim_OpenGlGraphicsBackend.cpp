@@ -6,15 +6,31 @@
 #include "simulator/config/sim_config.h"
 #include "simulator/sim_shaders.hpp"
 #include "simulator/sim_g3_GlobalState.hpp"
+#include "simulator/sim_g3_OpenGlTexture.hpp"
+
+static const char * CursorVertexShader =
+#include "shaders/simple_vertex.glsl"
+;
+
+static const char * CursorFragmentShader =
+#include "shaders/simple_fragment.glsl"
+;
 
 namespace SIM {
+
+
+struct TouchCursorVertex {
+  float coords[3];
+  float texCoords[2];
+};
 
 static constexpr int BgTextureUnits[] = {0, 1, 2, 3};
 static constexpr int ObjTextureUnits[] = {4, 5, 6, 7, 8};
 static constexpr int ObjWindowTextureUnit = 9;
 
+static constexpr auto CursorSizePixels = 5;
+
 static void GenerateTexture(unsigned int& id, int width, int height) {
-  #ifndef SDK_BUILD_ORBIS
   glGenTextures(1, &id);           
   glActiveTexture(GL_TEXTURE0);     
   glBindTexture(GL_TEXTURE_2D, id);
@@ -24,38 +40,29 @@ static void GenerateTexture(unsigned int& id, int width, int height) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);        
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA,
                GL_UNSIGNED_BYTE, NULL);
-  #endif
 }
 
 static void CompileShaderCommon(int id, const char * source) {
-    #ifndef SDK_BUILD_ORBIS
     glShaderSource(id, 1, &source, NULL);
     glCompileShader(id);
-    #endif
 }
 
 static void CompileVertexShader(int& id, const char * source) {
-    #ifndef SDK_BUILD_ORBIS
     id = glCreateShader(GL_VERTEX_SHADER);
     CompileShaderCommon(id, source);
-    #endif
 }
 
 static void CompileFragmentShader(int& id, const char * source) {
-    #ifndef SDK_BUILD_ORBIS
     id = glCreateShader(GL_FRAGMENT_SHADER);
     CompileShaderCommon(id, source);
-    #endif
 }
 
 static void LinkShader(int id, int vertex, int fragment) {
-    #ifndef SDK_BUILD_ORBIS
     glAttachShader(id, vertex);
     glAttachShader(id, fragment);
     glLinkProgram(id);
     glValidateProgram(id);
     glUseProgram(id);
-    #endif
 }
 
 OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
@@ -63,7 +70,6 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
 
   const auto * simConfig = SIM_GetConfigPtr();
 
-  #ifndef SDK_BUILD_ORBIS
   glGenTextures(4, mBgTextures);
   glActiveTexture(GL_TEXTURE0);
 
@@ -152,6 +158,25 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
                BgTextureUnits);
   glUniform1iv(glGetUniformLocation(mG2ShaderProgram, "objTexture"), 5,
                ObjTextureUnits);
+  // Setup 3D engine stuff
+  glGenVertexArrays(1, &mG3VertexArray);
+  glBindVertexArray(mG3VertexArray);
+
+  glGenBuffers(1, &mG3VertexBuffer);
+
+  glBindBuffer(GL_ARRAY_BUFFER, mG3VertexBuffer);
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glEnableVertexAttribArray(2);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, x));
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, s));
+  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, r));
+
+  glBindVertexArray(0);
+  glDisableVertexAttribArray(0);
+  glDisableVertexAttribArray(1);
+  glDisableVertexAttribArray(2);
 
   glGenVertexArrays(1, &mG2VertexArray);
   glBindVertexArray(mG2VertexArray);
@@ -159,31 +184,124 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
 
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  #endif
 }
 
 OpenGlGraphicsBackend::~OpenGlGraphicsBackend() {
     
 }
 
-void OpenGlGraphicsBackend::Init3DRenderer() {
-  SIM::G3::GetGlobalState().InitGlRenderer();
-  SIM::G3::GetGlobalState().GetGlRenderer()->SetShaderProgramId(mG3ShaderProgram);
+const char * OpenGlGraphicsBackend::GetName() {
+  return "OpenGL";
+}
+
+void OpenGlGraphicsBackend::SwapBuffers() {
+  SDL_GL_SwapWindow(SIM_GetSDLWindow());
+}
+
+void OpenGlGraphicsBackend::Clear() {
+  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+  glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+}
+
+void OpenGlGraphicsBackend::InitTouchCursor() {
+  glGenVertexArrays(1, &mTouchCursorVertexArray);
+  glBindVertexArray(mTouchCursorVertexArray);
+
+  glGenBuffers(1, &mTouchCursorVertexBuffer);
+
+  glBindBuffer(GL_ARRAY_BUFFER, mTouchCursorVertexBuffer);
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(TouchCursorVertex), (void*)0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(TouchCursorVertex), (void*)(3 * sizeof(float)));
+
+  glBindVertexArray(0);
+  glDisableVertexAttribArray(0);
+  glDisableVertexAttribArray(1);
+
+  mTouchCursorShaderProgram = glCreateProgram();
+  CompileVertexShader(mTouchCursorVertexShader, CursorVertexShader);
+  CompileFragmentShader(mTouchCursorFragmentShader, CursorFragmentShader);
+  LinkShader(mTouchCursorShaderProgram, mTouchCursorVertexShader, mTouchCursorFragmentShader);
+}
+
+void OpenGlGraphicsBackend::DrawTouchCursor(int x, int y) {
+    TouchCursorVertex cursorVerts[6];
+    auto sdlWindow = SIM_GetSDLWindow();
+    int windowWidth = 0;
+    int windowHeight = 0;
+
+    SDL_GetWindowSizeInPixels(sdlWindow, &windowWidth, &windowHeight);
+
+    float cursorDeltaX = ((float)CursorSizePixels / windowWidth);
+    float cursorDeltaY = ((float)CursorSizePixels / windowHeight);
+
+    float cursorCenterX = (((float)x / windowWidth) * 2.0f) - 1.0f;
+    float cursorCenterY = -((((float)y / windowHeight) * 2.0f) - 1.0f);
+
+    cursorVerts[0] = {
+        cursorCenterX - cursorDeltaX,
+        cursorCenterY - cursorDeltaY,
+        1.0f,
+        0.0f,
+        0.0f,
+    };
+    cursorVerts[1] = {
+        cursorCenterX - cursorDeltaX,
+        cursorCenterY + cursorDeltaY,
+        1.0f,
+        0.0f,
+        0.5f,
+    };
+    cursorVerts[2] = {
+        cursorCenterX + cursorDeltaX,
+        cursorCenterY - cursorDeltaY,
+        1.0f,
+        1.0f,
+        0.0f,
+    };
+    cursorVerts[3] = {
+        cursorCenterX + cursorDeltaX,
+        cursorCenterY - cursorDeltaY,
+        1.0f,
+        1.0f,
+        0.0f,
+    };
+    cursorVerts[4] = {
+        cursorCenterX + cursorDeltaX,
+        cursorCenterY + cursorDeltaY,
+        1.0f,
+        1.0f,
+        0.5f,
+    };
+    cursorVerts[5] = {
+        cursorCenterX - cursorDeltaX,
+        cursorCenterY + cursorDeltaY,
+        1.0f,
+        0.0f,
+        0.5f,
+    };
+
+    glUseProgram(mTouchCursorShaderProgram);
+    glBindVertexArray(mTouchCursorVertexArray);
+    glBindBuffer(GL_ARRAY_BUFFER, mTouchCursorVertexBuffer);
+
+    glBufferData(GL_ARRAY_BUFFER, sizeof(TouchCursorVertex) * 6, cursorVerts, GL_STATIC_DRAW);
+
+    glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void OpenGlGraphicsBackend::Activate2D() {
-  #ifndef SDK_BUILD_ORBIS
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
   glUseProgram(mG2ShaderProgram);
 
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
-  #endif
 }
 
 void OpenGlGraphicsBackend::Activate3D() {
-  #ifndef SDK_BUILD_ORBIS
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
 
@@ -206,15 +324,12 @@ void OpenGlGraphicsBackend::Activate3D() {
 
   glCullFace(GL_FRONT);
   glFrontFace(GL_CW);
-  #endif
 }
 
 void OpenGlGraphicsBackend::Set2DLayerOrder(const u8 * bgEnabled, const int * bgOrder, const int * bgPriorities) {
-  #ifndef SDK_BUILD_ORBIS
   glUniform1iv(glGetUniformLocation(mG2ShaderProgram, "bgOrder"), 4, bgOrder);
   glUniform1iv(glGetUniformLocation(mG2ShaderProgram, "bgPriorities"), 4,
                bgPriorities);
-  #endif
 
   for(int i=0; i < 4; i++) {
     mBgEnabled[i] = (bgEnabled[i] != 0);
@@ -222,7 +337,6 @@ void OpenGlGraphicsBackend::Set2DLayerOrder(const u8 * bgEnabled, const int * bg
 }
 
 void OpenGlGraphicsBackend::Set2DBlend(u16 bldcnt, u16 bldalpha, u16 bldy) {
-  #ifndef SDK_BUILD_ORBIS
   glProgramUniform1i(mG2ShaderProgram,
                      glGetUniformLocation(mG2ShaderProgram, "bldcnt"), bldcnt);
   glProgramUniform1i(mG2ShaderProgram,
@@ -230,19 +344,16 @@ void OpenGlGraphicsBackend::Set2DBlend(u16 bldcnt, u16 bldalpha, u16 bldy) {
                      bldalpha);
   glProgramUniform1i(mG2ShaderProgram,
                      glGetUniformLocation(mG2ShaderProgram, "bldy"), bldy);
-  #endif
 }
 
 void OpenGlGraphicsBackend::SetBackdropColor(u8 r, u8 g, u8 b) {
-  #ifndef SDK_BUILD_ORBIS
   glProgramUniform4f(mG2ShaderProgram,
                      glGetUniformLocation(mG2ShaderProgram, "backdropColor"),
                      (float)r / 255.0f, (float)g / 255.0f,
                      (float)b / 255.0f, 1.0f);
-  #endif
 }
+
 void OpenGlGraphicsBackend::SetMasterBright(float masterBrightFactor, int masterBrightMode) {
-  #ifndef SDK_BUILD_ORBIS
   glProgramUniform1f(
       mG2ShaderProgram,
       glGetUniformLocation(mG2ShaderProgram, "inMasterBrightFactor"),
@@ -251,11 +362,9 @@ void OpenGlGraphicsBackend::SetMasterBright(float masterBrightFactor, int master
       mG2ShaderProgram,
       glGetUniformLocation(mG2ShaderProgram, "inMasterBrightMode"),
       masterBrightMode);
-  #endif
 }
 
 void OpenGlGraphicsBackend::Set2DParameters(int topScreen, u32 dispcnt, u16 winout, u8 bg0as3d) {
-  #ifndef SDK_BUILD_ORBIS
   glProgramUniform1i(mG2ShaderProgram,
                      glGetUniformLocation(mG2ShaderProgram, "topScreen"),
                      topScreen);
@@ -269,7 +378,6 @@ void OpenGlGraphicsBackend::Set2DParameters(int topScreen, u32 dispcnt, u16 wino
                      bg0as3d);
 
   mBg0As3d = bg0as3d;
-  #endif
 }
 
 void OpenGlGraphicsBackend::SetBGTextures(
@@ -313,7 +421,6 @@ void OpenGlGraphicsBackend::SetOBJTextures(
 }
 
 void OpenGlGraphicsBackend::SetOBJWindowTexture(const u8 * objWindowData) {
-  #ifndef SDK_BUILD_ORBIS
   glActiveTexture(GL_TEXTURE0 + ObjWindowTextureUnit);
   glBindTexture(GL_TEXTURE_2D, mObjWindowTexture);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SIM_NDS_SCREEN_WIDTH,
@@ -323,19 +430,15 @@ void OpenGlGraphicsBackend::SetOBJWindowTexture(const u8 * objWindowData) {
       mG2ShaderProgram,
       glGetUniformLocation(mG2ShaderProgram, "objWindowTexture"),
       ObjWindowTextureUnit);
-  #endif
 }
 
 void OpenGlGraphicsBackend::SetViewport(int x, int y, int width, int height) {
-  #ifndef SDK_BUILD_ORBIS
   glViewport(x, y, width, height);
-  #endif
 }
 
 void OpenGlGraphicsBackend::SetInternalResolution(int internalRes) {
   mInternalResolution = internalRes;
 
-  #ifndef SDK_BUILD_ORBIS
   glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
@@ -347,14 +450,11 @@ void OpenGlGraphicsBackend::SetInternalResolution(int internalRes) {
       GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
       SIM_NDS_SCREEN_WIDTH * mInternalResolution,
       SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution);
-  #endif
 }
 void OpenGlGraphicsBackend::DrawScreenQuad() {
 #ifdef SDK_TRACY_ENABLE
   TracyCZone(ctx, 1);
 #endif
-#ifndef SDK_BUILD_ORBIS
-
   glActiveTexture(GL_TEXTURE0 + BgTextureUnits[0]);
   if(mBgEnabled[0]) {
     if(mBg0As3d) {
@@ -393,10 +493,110 @@ void OpenGlGraphicsBackend::DrawScreenQuad() {
                         (void *)offsetof(SIM::G3::RenderVertex, s));
 
   glDrawArrays(GL_TRIANGLES, 0, arrayCount);
-#endif
 #ifdef SDK_TRACY_ENABLE
   TracyCZoneEnd(ctx);
 #endif
+}
+
+void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> drawCall) {
+    size_t vertsCount = drawCall->GetRenderVertsCount();
+    if( vertsCount != 0 )
+    {
+        glBindVertexArray(mG3VertexArray);
+        glBindBuffer(GL_ARRAY_BUFFER, mG3VertexBuffer);
+
+        if(mG3VertexBufferCount >= vertsCount) {
+            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(G3::RenderVertex) * vertsCount, drawCall->GetRenderVerts());
+        } else {
+            glBufferData(GL_ARRAY_BUFFER, sizeof(G3::RenderVertex) * vertsCount, drawCall->GetRenderVerts(), GL_DYNAMIC_DRAW);
+            mG3VertexBufferCount = vertsCount;
+        }
+
+        // Handle texture
+        if(drawCall->GetTexture() == nullptr) {
+            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "useTexture") , 0);	
+        } else {
+            drawCall->GetTexture()->Activate();
+
+            auto texImageParam = drawCall->GetTexImageParam();
+
+            if(texImageParam.repeatS) {
+                if(texImageParam.flipS)
+                {
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+                } else {
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+                }
+            } else {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+            }
+
+            if(texImageParam.repeatT) {
+                if(texImageParam.flipT)
+                {
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+                } else {
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+                }
+            } else {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+            }
+            
+            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "myTexture");
+            //set texture 0 in the shader
+            glProgramUniform1i(mG3ShaderProgram, texUnitLoc , 0);
+
+            //Enable texture in the shader
+            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "useTexture") , 1);
+        }
+
+        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "polygonMode");
+        glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
+
+        // Fog uniforms
+        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "useFog");
+        glProgramUniform1i(mG3ShaderProgram, useFogLoc , drawCall->GetFogEnabled());
+        if(drawCall->GetFogEnabled()) {
+            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "fogColor");
+            float * fogColor = drawCall->GetFogColor();
+            glProgramUniform4f(mG3ShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
+            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "fogDepthBoundary");
+            glProgramUniform1fv(mG3ShaderProgram, fogDepthBoundaryLoc, 32, drawCall->GetFogDepthTable());
+
+            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "fogDensity");
+            glProgramUniform1fv(mG3ShaderProgram, fogDensityLoc, 32, drawCall->GetFogDensityTable());
+        }
+
+        glDrawArrays(GL_TRIANGLES, 0, vertsCount);
+    }
+}
+
+std::shared_ptr<G3::ITexture> OpenGlGraphicsBackend::CreateTexture(u32 width, u32 height, u8 * data) {
+    std::shared_ptr<G3::ITexture> texturePtr = std::make_shared<G3::OpenGlTexture>();
+    texturePtr->SetData(width, height, data);
+
+    return texturePtr;
+}
+
+void OpenGlGraphicsBackend::SetCull(GXCull cull) {
+    switch(cull) {
+        case GX_CULL_ALL:
+            glEnable( GL_CULL_FACE );
+            glCullFace(GL_FRONT_AND_BACK);
+            break;
+        case GX_CULL_FRONT:
+            glEnable( GL_CULL_FACE );
+            glCullFace(GL_BACK);
+            break;
+        case GX_CULL_BACK:
+            glEnable( GL_CULL_FACE );
+            glCullFace(GL_FRONT);
+            break;
+        default:
+        case GX_CULL_NONE:
+            glDisable( GL_CULL_FACE );
+            break;
+    }
 }
 
 }

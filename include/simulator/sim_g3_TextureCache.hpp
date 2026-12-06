@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <memory>
 
-#include "simulator/sim_g3_Texture.hpp"
+#include "simulator/sim_g3_ITexture.hpp"
 
 namespace SIM::G3 {
 
@@ -14,12 +14,12 @@ class TextureCache {
   TextureCache();
   ~TextureCache();
 
-  void AddTexture(u32 textureCRC, u32 paletteCRC, std::shared_ptr<Texture> texture);
-  std::shared_ptr<Texture> GetTexture(u32 textureCRC, u32 paletteCRC);
+  void AddTexture(u32 textureCRC, u32 paletteCRC, std::shared_ptr<ITexture> texture);
+  std::shared_ptr<ITexture> GetTexture(u32 textureCRC, u32 paletteCRC);
   
  private:
   u64 GetCombinedCRC(u32 textureCRC, u32 paletteCRC);
-  std::unordered_map<u64, std::shared_ptr<Texture>> mTextureMap = {};
+  std::unordered_map<u64, std::shared_ptr<ITexture>> mTextureMap = {};
 };
 
 }
