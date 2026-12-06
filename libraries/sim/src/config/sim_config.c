@@ -334,9 +334,17 @@ static int IniHandler(void* user, const char* section, const char* name,
     }
 
     // Net Settings
-    if(MATCH("Net", "ServerIp")) {
+    if(MATCH("LAN", "ServerIp")) {
         memset(config->netSettings.serverIp, 0, sizeof(config->netSettings.serverIp));
         strncpy(config->netSettings.serverIp, value, sizeof(config->netSettings.serverIp)-1);
+    }
+    if(MATCH("LAN", "PrimaryDns")) {
+        memset(config->netSettings.primaryDns, 0, sizeof(config->netSettings.primaryDns));
+        strncpy(config->netSettings.primaryDns, value, sizeof(config->netSettings.primaryDns)-1);
+    }
+    if(MATCH("LAN", "SecondaryDns")) {
+        memset(config->netSettings.secondaryDns, 0, sizeof(config->netSettings.secondaryDns));
+        strncpy(config->netSettings.secondaryDns, value, sizeof(config->netSettings.secondaryDns)-1);
     }
 }
 
@@ -552,6 +560,8 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     
     aConfig->netSettings.serverIp[15] = 0;
     strcpy(aConfig->netSettings.serverIp, "127.0.0.1");
+    memset(aConfig->netSettings.primaryDns, 0, sizeof(aConfig->netSettings.primaryDns));
+    memset(aConfig->netSettings.secondaryDns, 0, sizeof(aConfig->netSettings.secondaryDns));
 }
 
 // Save a SIM_config_type to the configuration file
@@ -666,6 +676,8 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "\n");
     fprintf(configFile, "[LAN]\n");
     fprintf(configFile, "ServerIp=%s\n", aConfig->netSettings.serverIp);
+    fprintf(configFile, "PrimaryDns=%s\n", aConfig->netSettings.primaryDns);
+    fprintf(configFile, "SecondaryDns=%s\n", aConfig->netSettings.secondaryDns);
     fprintf(configFile, "\n");
 
     

@@ -71,6 +71,8 @@ typedef struct {
 
 typedef struct {
     char serverIp[16]; /* IP of the last server connected to through Net */
+    char primaryDns[16]; /* Primary DNS for the online server */
+    char secondaryDns[16]; /* Secondary DNS for the online server */
 } SIM_config_net_settings_type;
 
 typedef struct {

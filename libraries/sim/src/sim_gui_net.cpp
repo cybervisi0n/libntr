@@ -7,17 +7,62 @@
 
 #include "gui_internal.hpp"
 
+#include <cstdio>
+#include <cstring>
 #include <format>
 #include <string>
 #include <SDL2/SDL.h>
+
+#include <nitro/math/crc.h>
 
 namespace SIM::GUI {
 
 static constexpr ImVec2 BtnSize = {100, 20};
 static char sHostBuf[16] = {0};
+static char sPrimaryDnsBuf[16] = {0};
+static char sSecondaryDnsBuf[16] = {0};
 static SIM_config_type * sConfig;
 static bool sInitialized = false;
+static bool sWfcErased = false;
 
+static bool EraseWfcData()
+{
+    FILE * f = fopen("firmware.bin", "r+b");
+    if(!f) {
+        return false;
+    }
+    u8 header[0x22];
+    if(fread(header, 1, sizeof(header), f) != sizeof(header)) {
+        fclose(f);
+        return false;
+    }
+    u32 userSettingsOffset = ((u32)header[0x20] | ((u32)header[0x21] << 8)) * 8;
+    if(userSettingsOffset < 0x400) {
+        fclose(f);
+        return false;
+    }
+    u32 wfcBase = userSettingsOffset - 0x400;
+    MATHCRC16Table crcTable;
+    MATH_CRC16InitTable(&crcTable);
+    for(int p = 0; p < 2; p++) {
+        u8 page[0x100];
+        long pageOffset = (long)(wfcBase + p * 0x100);
+        if(fseek(f, pageOffset, SEEK_SET) != 0 || fread(page, 1, sizeof(page), f) != sizeof(page)) {
+            fclose(f);
+            return false;
+        }
+        memset(&page[0xF0], 0, 14);
+        u16 crc = MATH_CalcCRC16(&crcTable, page, 0xFE);
+        page[0xFE] = (u8)(crc & 0xFF);
+        page[0xFF] = (u8)((crc >> 8) & 0xFF);
+        if(fseek(f, pageOffset, SEEK_SET) != 0 || fwrite(page, 1, sizeof(page), f) != sizeof(page)) {
+            fclose(f);
+            return false;
+        }
+    }
+    fclose(f);
+    return true;
+}
 
 static const char * NetStateToString(SIM_Net_State_t state)
 {
@@ -37,6 +82,8 @@ static const char * NetStateToString(SIM_Net_State_t state)
 void AppNetInit() {
     sConfig = SIM_GetConfigPtr();
     strncpy(sHostBuf, sConfig->netSettings.serverIp, 15);
+    strncpy(sPrimaryDnsBuf, sConfig->netSettings.primaryDns, 15);
+    strncpy(sSecondaryDnsBuf, sConfig->netSettings.secondaryDns, 15);
     sInitialized = true;
 }
 
@@ -49,6 +96,8 @@ void AppNetMain() {
     #ifdef SDK_BUILD_PROSPERO
     ImGui::Text("Not currently supported on PS5");
     #else
+    ImGui::SeparatorText("LAN Multiplayer");
+
     ImGui::PushID(1);
     ImGui::Text("Host:");
     ImGui::SameLine(0.0f, 1.0f);
@@ -64,6 +113,36 @@ void AppNetMain() {
     }
 
     ImGui::Text("State: %s", NetStateToString(SIM_Net_GetCurrentState()));
+
+    ImGui::SeparatorText("Nintendo WFC");
+
+    ImGui::PushID(2);
+    ImGui::Text("Primary DNS:");
+    ImGui::SameLine(0.0f, 4.0f);
+    if(ImGui::InputText("", sPrimaryDnsBuf, sizeof(sPrimaryDnsBuf), 0, nullptr, nullptr)) {
+        memset(sConfig->netSettings.primaryDns, 0, sizeof(sConfig->netSettings.primaryDns));
+        strncpy(sConfig->netSettings.primaryDns, sPrimaryDnsBuf, sizeof(sConfig->netSettings.primaryDns) - 1);
+        SIM_Config_SaveConfigFile(sConfig);
+    }
+    ImGui::PopID();
+
+    ImGui::PushID(3);
+    ImGui::Text("Secondary DNS:");
+    ImGui::SameLine(0.0f, 4.0f);
+    if(ImGui::InputText("", sSecondaryDnsBuf, sizeof(sSecondaryDnsBuf), 0, nullptr, nullptr)) {
+        memset(sConfig->netSettings.secondaryDns, 0, sizeof(sConfig->netSettings.secondaryDns));
+        strncpy(sConfig->netSettings.secondaryDns, sSecondaryDnsBuf, sizeof(sConfig->netSettings.secondaryDns) - 1);
+        SIM_Config_SaveConfigFile(sConfig);
+    }
+    ImGui::PopID();
+
+    if(ImGui::Button("Erase WFC Data", {140, 20})) {
+        sWfcErased = EraseWfcData();
+    }
+    if(sWfcErased) {
+        ImGui::SameLine(0.0f, 6.0f);
+        ImGui::Text("WFC data erased, restart the game.");
+    }
 
     if(SIM_Net_GetCurrentState() != SIM_NET_STATE_UNINITIALIZED) {
         std::string playerCountString = std::format("Players: {}", SIM_Net_GetPlayerCount());
