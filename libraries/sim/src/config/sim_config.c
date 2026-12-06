@@ -88,6 +88,16 @@ static int IniHandler(void* user, const char* section, const char* name,
         strncpy(config->agbRomFileName, value, SIM_CONFIG_AGB_ROM_FILE_NAME_LEN - 1);
     }
 
+    if(MATCH("General", "PrimaryDns")) {
+        memset(config->primaryDns, 0, sizeof(config->primaryDns));
+        strncpy(config->primaryDns, value, sizeof(config->primaryDns)-1);
+    }
+
+    if(MATCH("General", "SecondaryDns")) {
+        memset(config->secondaryDns, 0, sizeof(config->secondaryDns));
+        strncpy(config->secondaryDns, value, sizeof(config->secondaryDns)-1);
+    }
+
     // PAD
     if(MATCH("PAD", "JoyAxisDeadzone")) {
         config->padSettings.joyAxisDeadzone = atoi(value);
@@ -334,17 +344,9 @@ static int IniHandler(void* user, const char* section, const char* name,
     }
 
     // Net Settings
-    if(MATCH("LAN", "ServerIp")) {
+    if(MATCH("Net", "ServerIp")) {
         memset(config->netSettings.serverIp, 0, sizeof(config->netSettings.serverIp));
         strncpy(config->netSettings.serverIp, value, sizeof(config->netSettings.serverIp)-1);
-    }
-    if(MATCH("LAN", "PrimaryDns")) {
-        memset(config->netSettings.primaryDns, 0, sizeof(config->netSettings.primaryDns));
-        strncpy(config->netSettings.primaryDns, value, sizeof(config->netSettings.primaryDns)-1);
-    }
-    if(MATCH("LAN", "SecondaryDns")) {
-        memset(config->netSettings.secondaryDns, 0, sizeof(config->netSettings.secondaryDns));
-        strncpy(config->netSettings.secondaryDns, value, sizeof(config->netSettings.secondaryDns)-1);
     }
 }
 
@@ -560,8 +562,8 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
     
     aConfig->netSettings.serverIp[15] = 0;
     strcpy(aConfig->netSettings.serverIp, "127.0.0.1");
-    memset(aConfig->netSettings.primaryDns, 0, sizeof(aConfig->netSettings.primaryDns));
-    memset(aConfig->netSettings.secondaryDns, 0, sizeof(aConfig->netSettings.secondaryDns));
+    memset(aConfig->primaryDns, 0, sizeof(aConfig->primaryDns));
+    memset(aConfig->secondaryDns, 0, sizeof(aConfig->secondaryDns));
 }
 
 // Save a SIM_config_type to the configuration file
@@ -591,6 +593,8 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     const char * slot2String = Slot2TypeToString(aConfig->slot2Type);
     fprintf(configFile, "Slot2Device=%s\n", slot2String);
     fprintf(configFile, "AgbRomFileName=%s\n", aConfig->agbRomFileName);
+    fprintf(configFile, "PrimaryDns=%s\n", aConfig->primaryDns);
+    fprintf(configFile, "SecondaryDns=%s\n", aConfig->secondaryDns);
     fprintf(configFile, "\n");
 
     fprintf(configFile, "[PAD]\n");
@@ -676,8 +680,6 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "\n");
     fprintf(configFile, "[LAN]\n");
     fprintf(configFile, "ServerIp=%s\n", aConfig->netSettings.serverIp);
-    fprintf(configFile, "PrimaryDns=%s\n", aConfig->netSettings.primaryDns);
-    fprintf(configFile, "SecondaryDns=%s\n", aConfig->netSettings.secondaryDns);
     fprintf(configFile, "\n");
 
     

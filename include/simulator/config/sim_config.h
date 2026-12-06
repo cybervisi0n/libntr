@@ -71,8 +71,6 @@ typedef struct {
 
 typedef struct {
     char serverIp[16]; /* IP of the last server connected to through Net */
-    char primaryDns[16]; /* Primary DNS for the online server */
-    char secondaryDns[16]; /* Secondary DNS for the online server */
 } SIM_config_net_settings_type;
 
 typedef struct {
@@ -92,6 +90,8 @@ typedef struct {
     u8 useTouchCursor; /* True to use on-screen touch cursor, false to disable */
     SIM_CTRDG_Slot2Type slot2Type; /* Slot 2 device type */
     char agbRomFileName[SIM_CONFIG_AGB_ROM_FILE_NAME_LEN]; /* Slot 2 GBA ROM file name */
+    char primaryDns[16]; /* Primary DNS for the online server */
+    char secondaryDns[16]; /* Secondary DNS for the online server */
 } SIM_config_type;
 
 #ifdef __cplusplus

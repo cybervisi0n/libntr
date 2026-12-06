@@ -10,7 +10,11 @@
 #include "gui_utils.hpp"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstring>
 #include <SDL2/SDL.h>
+
+#include <nitro/math/crc.h>
 
 namespace SIM::GUI {
 
@@ -44,9 +48,53 @@ static constexpr const char * Slot2Strings[] = {
 };
 
 static bool sPauseGameLogic = false;
+static char sPrimaryDnsBuf[16] = {0};
+static char sSecondaryDnsBuf[16] = {0};
+static bool sWfcErased = false;
+
+static bool EraseWfcData()
+{
+    FILE * f = fopen("firmware.bin", "r+b");
+    if(!f) {
+        return false;
+    }
+    u8 header[0x22];
+    if(fread(header, 1, sizeof(header), f) != sizeof(header)) {
+        fclose(f);
+        return false;
+    }
+    u32 userSettingsOffset = ((u32)header[0x20] | ((u32)header[0x21] << 8)) * 8;
+    if(userSettingsOffset < 0x400) {
+        fclose(f);
+        return false;
+    }
+    u32 wfcBase = userSettingsOffset - 0x400;
+    MATHCRC16Table crcTable;
+    MATH_CRC16InitTable(&crcTable);
+    for(int p = 0; p < 2; p++) {
+        u8 page[0x100];
+        long pageOffset = (long)(wfcBase + p * 0x100);
+        if(fseek(f, pageOffset, SEEK_SET) != 0 || fread(page, 1, sizeof(page), f) != sizeof(page)) {
+            fclose(f);
+            return false;
+        }
+        memset(&page[0xF0], 0, 14);
+        u16 crc = MATH_CalcCRC16(&crcTable, page, 0xFE);
+        page[0xFE] = (u8)(crc & 0xFF);
+        page[0xFF] = (u8)((crc >> 8) & 0xFF);
+        if(fseek(f, pageOffset, SEEK_SET) != 0 || fwrite(page, 1, sizeof(page), f) != sizeof(page)) {
+            fclose(f);
+            return false;
+        }
+    }
+    fclose(f);
+    return true;
+}
 
 void AppConfigInit() {
     sConfig = SIM_GetConfigPtr();
+    strncpy(sPrimaryDnsBuf, sConfig->primaryDns, sizeof(sPrimaryDnsBuf) - 1);
+    strncpy(sSecondaryDnsBuf, sConfig->secondaryDns, sizeof(sSecondaryDnsBuf) - 1);
     sInitialized = true;
 }
 
@@ -124,6 +172,36 @@ void AppConfigMain() {
 
     ImGui::Checkbox("Pause Game Logic", &sPauseGameLogic);
     SetGameLogicPaused(sPauseGameLogic);
+
+    ImGui::SeparatorText("Nintendo WFC");
+
+    ImGui::PushID(1);
+    ImGui::Text("Primary DNS:");
+    ImGui::SameLine(0.0f, 4.0f);
+    if(ImGui::InputText("", sPrimaryDnsBuf, sizeof(sPrimaryDnsBuf), 0, nullptr, nullptr)) {
+        memset(sConfig->primaryDns, 0, sizeof(sConfig->primaryDns));
+        strncpy(sConfig->primaryDns, sPrimaryDnsBuf, sizeof(sConfig->primaryDns) - 1);
+        configChanged = true;
+    }
+    ImGui::PopID();
+
+    ImGui::PushID(2);
+    ImGui::Text("Secondary DNS:");
+    ImGui::SameLine(0.0f, 4.0f);
+    if(ImGui::InputText("", sSecondaryDnsBuf, sizeof(sSecondaryDnsBuf), 0, nullptr, nullptr)) {
+        memset(sConfig->secondaryDns, 0, sizeof(sConfig->secondaryDns));
+        strncpy(sConfig->secondaryDns, sSecondaryDnsBuf, sizeof(sConfig->secondaryDns) - 1);
+        configChanged = true;
+    }
+    ImGui::PopID();
+
+    if(ImGui::Button("Erase WFC Data", {140, 20})) {
+        sWfcErased = EraseWfcData();
+    }
+    if(sWfcErased) {
+        ImGui::SameLine(0.0f, 6.0f);
+        ImGui::Text("WFC data erased, restart the game.");
+    }
 
     //ImGui::End();
 
