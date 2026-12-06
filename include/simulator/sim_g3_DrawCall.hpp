@@ -14,6 +14,10 @@ struct RenderVertex {
 	float y;
 	float z;
 	float w;
+  //Normal
+  float normalX;
+  float normalY;
+  float normalZ;
 	//TexCoord
 	float s;
 	float t;

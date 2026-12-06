@@ -42,6 +42,9 @@ struct FixedPointVertex {
         fx32 nums[4];
     };
     // TODO: eventually keep these in fixed point format
+    float normalX;
+    float normalY;
+    float normalZ;
     float s;
     float t;
     float r;
@@ -95,6 +98,9 @@ class GlobalState {
   inline bool GetSwapBuffersCalledThisFrame() { return mSwapBuffersCalledThisFrame; }
   inline float GetNextTexCoordS() { return mNextTexCoordS; }
   inline float GetNextTexCoordT() { return mNextTexCoordT; }
+  inline float GetNextNormalX() { return mNextNormal[0]; }
+  inline float GetNextNormalY() { return mNextNormal[1]; }
+  inline float GetNextNormalZ() { return mNextNormal[2]; }
   inline FixedPointVertex GetPolygonVertex(int index) { return mPolygonVerts[index]; }
   inline GXVRamTex GetVramTex() { return mVramTex; }
   inline GXVRamTexPltt GetVramTexPalette() { return mVramTexPalette; }
@@ -124,6 +130,11 @@ class GlobalState {
   inline void SetNextTexCoordS(float texCoord) { mNextTexCoordS = texCoord; }
   inline void SetNextTexCoordT(float texCoord) { mNextTexCoordT = texCoord; }
   inline void SetPolygonVertex(int index, const FixedPointVertex& vertex) { mPolygonVerts[index] = vertex; }
+  inline void SetNextNormal(float x, float y, float z) {
+    mNextNormal[0] = x;
+    mNextNormal[1] = y;
+    mNextNormal[2] = z;
+  }
   inline void SetVramTex(GXVRamTex tex) { mVramTex = tex; }
   inline void SetVramTexPalette(GXVRamTexPltt texPalette) { mVramTexPalette = texPalette; }
 
@@ -134,6 +145,8 @@ class GlobalState {
 
   std::array<RGBBytes, 4> mLightColor = {};
   std::array<FloatVec3, 4> mLightVector = {};
+
+  std::array<float, 3> mNextNormal = {};
 
   int mCurrentIndexInPolygon = 0;
   bool mPolygonReady = false;

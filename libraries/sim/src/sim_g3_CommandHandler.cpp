@@ -582,6 +582,8 @@ void Normal(u32 data)
                     + (normalVectorIn[1] * FX_FX32_TO_F32(vectorMatrix.m[1][2]))
                     + (normalVectorIn[2] * FX_FX32_TO_F32(vectorMatrix.m[2][2]));
 
+    g3State.SetNextNormal(normalVector[0], normalVector[1], normalVector[2]);
+
     // Calculate the color
 
     float color[3] = {};
@@ -854,6 +856,9 @@ void Vtx(s16 x, s16 y, s16 z)
     const auto texParam = g3State.GetCurrentDrawCall()->GetTexImageParam();
     currentVert.s = g3State.GetNextTexCoordS() / (float)texParam.textureSSize;
     currentVert.t = g3State.GetNextTexCoordT() / (float)texParam.textureTSize;
+    currentVert.normalX = g3State.GetNextNormalX();
+    currentVert.normalY = g3State.GetNextNormalY();
+    currentVert.normalZ = g3State.GetNextNormalZ();
     g3State.SetPolygonVertex(polygonIndex, currentVert);
 
     polygonIndex++;

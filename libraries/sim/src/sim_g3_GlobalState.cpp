@@ -90,6 +90,9 @@ void GlobalState::SubmitPolygon(int numVerts) {
     
         glVerts[i].x = screenX;
         glVerts[i].y = screenY;
+        glVerts[i].normalX = curVtx->normalX;
+        glVerts[i].normalY = curVtx->normalY;
+        glVerts[i].normalZ = curVtx->normalZ;
         glVerts[i].s = curVtx->s;
         glVerts[i].t = curVtx->t;
         glVerts[i].r = curVtx->r;
