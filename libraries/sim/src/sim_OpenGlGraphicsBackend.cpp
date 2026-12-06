@@ -4,7 +4,6 @@
 #include "simulator/sim_opengl.h"
 #include "screenquads.hpp"
 #include "simulator/config/sim_config.h"
-#include "simulator/sim_shaders.hpp"
 #include "simulator/sim_g3_GlobalState.hpp"
 #include "simulator/sim_g3_OpenGlTexture.hpp"
 
@@ -14,6 +13,22 @@ static const char * CursorVertexShader =
 
 static const char * CursorFragmentShader =
 #include "shaders/simple_fragment.glsl"
+;
+
+static const char * G3VertexShader =
+#include "shaders/g3_vertex.glsl"
+;
+
+static const char * G3FragmentShader = 
+#include "shaders/g3_fragment.glsl"
+;
+
+static const char * G2VertexShader = 
+#include "shaders/g2_vertex.glsl"
+;
+
+static const char * G2FragmentShader =
+#include "shaders/g2_fragment.glsl"
 ;
 
 namespace SIM {
@@ -140,14 +155,14 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
 
   // Setup G3 Shader Program
   mG3ShaderProgram = glCreateProgram();
-  CompileVertexShader(mG3VertexShader, SIM::G3VertexShader);
-  CompileFragmentShader(mG3FragmentShader, SIM::G3FragmentShader);
+  CompileVertexShader(mG3VertexShader, G3VertexShader);
+  CompileFragmentShader(mG3FragmentShader, G3FragmentShader);
   LinkShader(mG3ShaderProgram, mG3VertexShader, mG3FragmentShader);
 
   // Setup G2 Shader Program
   mG2ShaderProgram = glCreateProgram();
-  CompileVertexShader(mG2VertexShader, SIM::G2VertexShader);
-  CompileFragmentShader(mG2FragmentShader, SIM::G2FragmentShader);
+  CompileVertexShader(mG2VertexShader, G2VertexShader);
+  CompileFragmentShader(mG2FragmentShader, G2FragmentShader);
   LinkShader(mG2ShaderProgram, mG2VertexShader, mG2FragmentShader);
 
   GLint texUnitLoc = glGetUniformLocation(mG2ShaderProgram, "myTexture");
