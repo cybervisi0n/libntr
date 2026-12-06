@@ -60,6 +60,18 @@ static void GenerateTexture(unsigned int& id, int width, int height) {
 static void CompileShaderCommon(int id, const char * source) {
     glShaderSource(id, 1, &source, NULL);
     glCompileShader(id);
+
+    int status;
+    glGetShaderiv(id, GL_COMPILE_STATUS, &status);
+    if(status != GL_TRUE) {
+        int logSize;
+        glGetShaderiv(id, GL_INFO_LOG_LENGTH, &logSize);
+        GLchar * errorBuf = new GLchar[logSize];
+        glGetShaderInfoLog(id, logSize, &logSize, (GLchar *)errorBuf);
+        std::string errorMessageString = "Error compiling shader:\n" + std::string((char*)errorBuf);
+        printf("Error compiling shader:\n%s\n", errorMessageString.c_str());
+        delete[] errorBuf;
+    }
 }
 
 static void CompileVertexShader(int& id, const char * source) {
@@ -557,28 +569,28 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
             }
             
-            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "myTexture");
+            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "u_texture");
             //set texture 0 in the shader
             glProgramUniform1i(mG3ShaderProgram, texUnitLoc , 0);
 
             //Enable texture in the shader
-            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "useTexture") , 1);
+            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_useTexture") , 1);
         }
 
-        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "polygonMode");
+        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "u_polygonMode");
         glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
 
         // Fog uniforms
-        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "useFog");
+        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "u_useFog");
         glProgramUniform1i(mG3ShaderProgram, useFogLoc , drawCall->GetFogEnabled());
         if(drawCall->GetFogEnabled()) {
-            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "fogColor");
+            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogColor");
             float * fogColor = drawCall->GetFogColor();
             glProgramUniform4f(mG3ShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
-            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "fogDepthBoundary");
+            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDepthBoundary");
             glProgramUniform1fv(mG3ShaderProgram, fogDepthBoundaryLoc, 32, drawCall->GetFogDepthTable());
 
-            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "fogDensity");
+            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDensity");
             glProgramUniform1fv(mG3ShaderProgram, fogDensityLoc, 32, drawCall->GetFogDensityTable());
         }
 
