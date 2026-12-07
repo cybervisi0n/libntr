@@ -28,7 +28,6 @@ libsim_srcs = files(
     'sim_RenderContextManager.cpp',
     'sim_RomExtractor.cpp',
     'sim_screenquads.cpp',
-    'sim_shaders.cpp',
     'sim_TouchCursor.cpp',
     'sim_vars.c'
 )

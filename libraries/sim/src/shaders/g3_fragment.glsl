@@ -1,61 +1,65 @@
 R""(
 #version 420 core
 
-uniform sampler2D myTexture;
-uniform int useTexture;
-uniform int polygonMode;
-uniform int useFog;
-uniform vec4 fogColor;
-uniform float fogDepthBoundary[32];
-uniform float fogDensity[32];
-smooth in vec2 fragTexCoord;
-smooth in vec4 fragInColor;
-smooth in vec4 coords;
+uniform sampler2D u_texture;
+uniform int u_useTexture;
+uniform int u_polygonMode;
+uniform int u_useFog;
+uniform vec4 u_fogColor;
+uniform float u_fogDepthBoundary[32];
+uniform float u_fogDensity[32];
+
+// Inputs from vertex shader
+smooth in vec2 vtxTexCoord;
+smooth in vec4 vtxColor;
+smooth in vec4 vtxCoords;
+
+// Final output color
 out vec4 color;
 
 void main()
 {
     vec4 shadedColor;
-    if( useTexture == 1 ) {
-        if(polygonMode == 0) {
-            shadedColor.r = texture(myTexture, fragTexCoord).r * fragInColor.r;
-            shadedColor.g = texture(myTexture, fragTexCoord).g * fragInColor.g;
-            shadedColor.b = texture(myTexture, fragTexCoord).b * fragInColor.b;
-            shadedColor.a = texture(myTexture, fragTexCoord).a * fragInColor.a;
+    if( u_useTexture == 1 ) {
+        if(u_polygonMode == 0) {
+            shadedColor.r = texture(u_texture, vtxTexCoord).r * vtxColor.r;
+            shadedColor.g = texture(u_texture, vtxTexCoord).g * vtxColor.g;
+            shadedColor.b = texture(u_texture, vtxTexCoord).b * vtxColor.b;
+            shadedColor.a = texture(u_texture, vtxTexCoord).a * vtxColor.a;
         } else {
-            shadedColor = texture(myTexture, fragTexCoord);
+            shadedColor = texture(u_texture, vtxTexCoord);
         }
-        if( texture(myTexture, fragTexCoord).a < 0.05) {
+        if( texture(u_texture, vtxTexCoord).a < 0.05) {
             discard;
         }
     } else {
-        shadedColor = fragInColor;
+        shadedColor = vtxColor;
     }
     
-    if(useFog == 1) {
+    if(u_useFog == 1) {
         float fog_maxdist = 1.0;
         float fog_mindist = 0.5;
-        float dist = length(coords.xyz);
+        float dist = length(vtxCoords.xyz);
         float fogFactor = 0.0;
-        if(coords.z < fogDepthBoundary[0]) {
+        if(vtxCoords.z < u_fogDepthBoundary[0]) {
             
-            fogFactor = fogDensity[0];
+            fogFactor = u_fogDensity[0];
         } else {
             int foundIdx = 31;
             for(int i=1; i<32; i++) {
-                if(coords.z < fogDepthBoundary[i]) {
+                if(vtxCoords.z < u_fogDepthBoundary[i]) {
                     foundIdx = i;
                     break;
                 }
             }
             if(foundIdx == 31) {
-                fogFactor = fogDensity[foundIdx];
+                fogFactor = u_fogDensity[foundIdx];
             } else {
-                float interpolationFactor = (fogDepthBoundary[foundIdx-1] - coords.z) / (fogDepthBoundary[foundIdx] - fogDepthBoundary[foundIdx-1]);
-                fogFactor = (fogDensity[foundIdx - 1] * (interpolationFactor)) + (fogDensity[foundIdx] * (1.0-interpolationFactor));
+                float interpolationFactor = (u_fogDepthBoundary[foundIdx-1] - vtxCoords.z) / (u_fogDepthBoundary[foundIdx] - u_fogDepthBoundary[foundIdx-1]);
+                fogFactor = (u_fogDensity[foundIdx - 1] * (interpolationFactor)) + (u_fogDensity[foundIdx] * (1.0-interpolationFactor));
             }
         }
-        color = mix(shadedColor, fogColor, fogFactor);
+        color = mix(shadedColor, u_fogColor, fogFactor);
     } else {
      color = shadedColor;
     }

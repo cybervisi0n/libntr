@@ -4,7 +4,6 @@
 #include "simulator/sim_opengl.h"
 #include "screenquads.hpp"
 #include "simulator/config/sim_config.h"
-#include "simulator/sim_shaders.hpp"
 #include "simulator/sim_g3_GlobalState.hpp"
 #include "simulator/sim_g3_OpenGlTexture.hpp"
 
@@ -14,6 +13,22 @@ static const char * CursorVertexShader =
 
 static const char * CursorFragmentShader =
 #include "shaders/simple_fragment.glsl"
+;
+
+static const char * G3VertexShader =
+#include "shaders/g3_vertex.glsl"
+;
+
+static const char * G3FragmentShader = 
+#include "shaders/g3_fragment.glsl"
+;
+
+static const char * G2VertexShader = 
+#include "shaders/g2_vertex.glsl"
+;
+
+static const char * G2FragmentShader =
+#include "shaders/g2_fragment.glsl"
 ;
 
 namespace SIM {
@@ -45,6 +60,18 @@ static void GenerateTexture(unsigned int& id, int width, int height) {
 static void CompileShaderCommon(int id, const char * source) {
     glShaderSource(id, 1, &source, NULL);
     glCompileShader(id);
+
+    int status;
+    glGetShaderiv(id, GL_COMPILE_STATUS, &status);
+    if(status != GL_TRUE) {
+        int logSize;
+        glGetShaderiv(id, GL_INFO_LOG_LENGTH, &logSize);
+        GLchar * errorBuf = new GLchar[logSize];
+        glGetShaderInfoLog(id, logSize, &logSize, (GLchar *)errorBuf);
+        std::string errorMessageString = "Error compiling shader:\n" + std::string((char*)errorBuf);
+        printf("Error compiling shader:\n%s\n", errorMessageString.c_str());
+        delete[] errorBuf;
+    }
 }
 
 static void CompileVertexShader(int& id, const char * source) {
@@ -140,14 +167,14 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
 
   // Setup G3 Shader Program
   mG3ShaderProgram = glCreateProgram();
-  CompileVertexShader(mG3VertexShader, SIM::G3VertexShader);
-  CompileFragmentShader(mG3FragmentShader, SIM::G3FragmentShader);
+  CompileVertexShader(mG3VertexShader, G3VertexShader);
+  CompileFragmentShader(mG3FragmentShader, G3FragmentShader);
   LinkShader(mG3ShaderProgram, mG3VertexShader, mG3FragmentShader);
 
   // Setup G2 Shader Program
   mG2ShaderProgram = glCreateProgram();
-  CompileVertexShader(mG2VertexShader, SIM::G2VertexShader);
-  CompileFragmentShader(mG2FragmentShader, SIM::G2FragmentShader);
+  CompileVertexShader(mG2VertexShader, G2VertexShader);
+  CompileFragmentShader(mG2FragmentShader, G2FragmentShader);
   LinkShader(mG2ShaderProgram, mG2VertexShader, mG2FragmentShader);
 
   GLint texUnitLoc = glGetUniformLocation(mG2ShaderProgram, "myTexture");
@@ -169,14 +196,25 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
   glEnableVertexAttribArray(2);
+  glEnableVertexAttribArray(3);
+
+  // v_position
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, x));
-  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, s));
-  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, r));
+
+  // v_normal
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, normalX));
+
+  // v_texCoord
+  glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, s));
+
+  // v_color
+  glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(G3::RenderVertex), (void*)offsetof(G3::RenderVertex, r));
 
   glBindVertexArray(0);
   glDisableVertexAttribArray(0);
   glDisableVertexAttribArray(1);
   glDisableVertexAttribArray(2);
+  glDisableVertexAttribArray(3);
 
   glGenVertexArrays(1, &mG2VertexArray);
   glBindVertexArray(mG2VertexArray);
@@ -542,28 +580,28 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
             }
             
-            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "myTexture");
+            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "u_texture");
             //set texture 0 in the shader
             glProgramUniform1i(mG3ShaderProgram, texUnitLoc , 0);
 
             //Enable texture in the shader
-            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "useTexture") , 1);
+            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_useTexture") , 1);
         }
 
-        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "polygonMode");
+        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "u_polygonMode");
         glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
 
         // Fog uniforms
-        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "useFog");
+        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "u_useFog");
         glProgramUniform1i(mG3ShaderProgram, useFogLoc , drawCall->GetFogEnabled());
         if(drawCall->GetFogEnabled()) {
-            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "fogColor");
+            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogColor");
             float * fogColor = drawCall->GetFogColor();
             glProgramUniform4f(mG3ShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
-            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "fogDepthBoundary");
+            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDepthBoundary");
             glProgramUniform1fv(mG3ShaderProgram, fogDepthBoundaryLoc, 32, drawCall->GetFogDepthTable());
 
-            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "fogDensity");
+            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDensity");
             glProgramUniform1fv(mG3ShaderProgram, fogDensityLoc, 32, drawCall->GetFogDensityTable());
         }
 
