@@ -831,6 +831,8 @@ int main(int argc, char *argv[]) {
   // Start up debug system
   SIM_Dbg_Init();
 
+  memset(s_HW_MAIN_MEM_SYSTEM, 0, sizeof(s_HW_MAIN_MEM_SYSTEM));
+
   // Load default config
   SIM_Config_LoadDefaults(&s_SIM_config);
 
@@ -843,9 +845,9 @@ int main(int argc, char *argv[]) {
   // Read the first 0x160 bytes of the rom and put it in the HW_ROM_HEADER_BUF
   FILE *romFile;
   #ifdef SDK_BUILD_PROSPERO
-  romFile = fopen("/app0/header.bin", "r");
+  romFile = fopen("/app0/header.bin", "rb");
   #else
-  romFile = fopen("header.bin", "r");
+  romFile = fopen("header.bin", "rb");
   #endif
 
   if (romFile != NULL) {

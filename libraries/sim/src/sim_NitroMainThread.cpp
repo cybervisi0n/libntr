@@ -42,7 +42,6 @@ int RunNitroMain(void * arg) {
 
   // Zero out shared memory
   memset(s_HW_MAIN_MEM, 0, sizeof(s_HW_MAIN_MEM));
-  memset(s_HW_MAIN_MEM_SYSTEM, 0, sizeof(s_HW_MAIN_MEM_SYSTEM));
   memset(s_HW_OAM, 0, sizeof(s_HW_OAM));
   memset(s_HW_DB_OAM, 0, sizeof(s_HW_DB_OAM));
   memset(s_HW_BG_PLTT, 0, sizeof(s_HW_BG_PLTT));

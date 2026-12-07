@@ -18,7 +18,6 @@ static char sHostBuf[16] = {0};
 static SIM_config_type * sConfig;
 static bool sInitialized = false;
 
-
 static const char * NetStateToString(SIM_Net_State_t state)
 {
     switch(state) {
