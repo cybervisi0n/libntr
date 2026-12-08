@@ -8,8 +8,6 @@
 namespace SIM::GUI {
 
 void AppInfoMain() {
-    //ImGui::Begin("libntr");
-
     ImGui::Text("https://github.com/cybervisi0n/libntr");
 
     ImGui::Text("Git rev: %s", SIM_GetLibntrGitHash());
@@ -19,8 +17,6 @@ void AppInfoMain() {
 
     float frameTimeMs = static_cast<float>(SIM_GetFullFrameTime()) / 1000000.0f;
     ImGui::Text("%.0ffps", 1000.0f / frameTimeMs);
-
-    //ImGui::End();
 }
 
 }

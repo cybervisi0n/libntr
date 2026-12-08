@@ -1,3 +1,4 @@
+#include "nitro/types.h"
 #include "nitro/fx/fx.h"
 #include <pthread.h>
 #include <SDL2/SDL.h>
@@ -26,10 +27,10 @@
 static void CommonDebugCommandHandling(draw_command_type_t aCommand);
 
 
-void ClipSegment(fx32* outbuf, fx32 * vin, fx32 * vout, int comp, s32 plane, BOOL attribs)
+void ClipSegment(fx32* outbuf, fx32* vin, fx32* vout, int comp, s32 plane)
 {
-    s64 factor_num = (s32)vin[3] - (plane * (s32)vin[comp]);
-    s32 factor_den = factor_num - ((s32)vout[3] - (plane*(s32)vout[comp]));
+    s64 factor_num = vin[3] - (plane*vin[comp]);
+    s32 factor_den = factor_num - (vout[3] - (plane*vout[comp]));
 
 #define INTERPOLATE(var)  { outbuf[var] = (vin[var] + ((vout[var] - vin[var]) * factor_num) / factor_den); }
 
@@ -38,18 +39,6 @@ void ClipSegment(fx32* outbuf, fx32 * vin, fx32 * vout, int comp, s32 plane, BOO
     if (comp != 2) INTERPOLATE(2);
     INTERPOLATE(3);
     outbuf[comp] = plane*outbuf[3];
-
-    //if (attribs)
-    //{
-    //    INTERPOLATE(Color[0]);
-    //    INTERPOLATE(Color[1]);
-    //    INTERPOLATE(Color[2]);
-//
-    //    INTERPOLATE(TexCoords[0]);
-    //    INTERPOLATE(TexCoords[1]);
-    //}
-
-    //outbuf->Clipped = true;
 
 #undef INTERPOLATE
 }
@@ -79,13 +68,13 @@ static int ClipAgainstPlane(fx32 verts[][4], int nVerts, int clipStart, int comp
 
             fx32 * vprev = verts[prev];
             if(vprev[comp] <= vprev[3]) {
-                //ClipSegment((fx32*)&temp[c], &vtx[0], vprev, comp, 1, attribs);
+                ClipSegment((fx32*)&temp[c], &vtx[0], vprev, comp, 1);
                 c++;
             }
 
             fx32 * vnext = verts[next];
             if(vnext[comp] <= vnext[3]) {
-                //ClipSegment((fx32*)&temp[c], &vtx[0], vnext, comp, 1, attribs);
+                ClipSegment((fx32*)&temp[c], &vtx[0], vnext, comp, 1);
                 c++;
             }
         } else {
@@ -104,13 +93,13 @@ static int ClipAgainstPlane(fx32 verts[][4], int nVerts, int clipStart, int comp
         if(vtx[comp] < -vtx[3]) {
             fx32 * vprev = temp[prev];
             if(vprev[comp] >= -vprev[3]) {
-                //ClipSegment((fx32*)&verts[c], &vtx[0], vprev, comp, -1, attribs);
+                ClipSegment((fx32*)&verts[c], &vtx[0], vprev, comp, -1);
                 c++;
             }
 
             fx32 * vnext = temp[next];
             if(vnext[comp] >= -vnext[3]) {
-                //ClipSegment((fx32*)&verts[c], &vtx[0], vnext, comp, -1, attribs);
+                ClipSegment((fx32*)&verts[c], &vtx[0], vnext, comp, -1);
                 c++;
             }
         } else {

@@ -60,6 +60,8 @@ class GlobalState {
 
   void Init();
 
+  void NewFrame();
+
   void SubmitPolygon(int numVerts);
 
   void FlushDrawCall();
@@ -107,6 +109,7 @@ class GlobalState {
   void * GetTexturePointer();
   void * GetTexturePalettePointer();
   inline TextureCache& GetTextureCache() { return mTextureCache; }
+  inline u32 GetDrawCallCountThisFrame() { return mDrawCallCountThisFrame; }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);
@@ -143,6 +146,8 @@ class GlobalState {
   void UpdateClipMatrix();
   GXMtxMode mCurrentMatrixMode = GX_MTXMODE_PROJECTION;
   GXBegin mCurrentPrimitiveType = GX_BEGIN_TRIANGLES;
+
+  u32 mDrawCallCountThisFrame = 0;
 
   std::array<RGBBytes, 4> mLightColor = {};
   std::array<FloatVec3, 4> mLightVector = {};

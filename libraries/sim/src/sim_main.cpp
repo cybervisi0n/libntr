@@ -752,6 +752,8 @@ void *SIM_Render(void *arg) {
 
   } while (SIM::GUI::IsGameLogicPaused());
 
+  g3State.NewFrame();
+
   gfxBackend->Activate3D();
 
   return nullptr;

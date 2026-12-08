@@ -59,6 +59,10 @@ void GlobalState::Init() {
     mCurrentClipMatrix = Identity44;
 }
 
+void GlobalState::NewFrame() {
+    mDrawCallCountThisFrame = 0;
+}
+
 void GlobalState::SubmitPolygon(int numVerts) {
     RenderVertex glVerts[6];
     u8 addPolygon = TRUE;
@@ -189,6 +193,12 @@ void GlobalState::SubmitPolygon(int numVerts) {
 
 void GlobalState::FlushDrawCall() {
     // Handle texture info from current drawCall
+    if(mCurrentDrawCall->GetRenderVertsCount() == 0) {
+        return;
+    }
+
+    mDrawCallCountThisFrame++;
+
     u8 * texBuf = nullptr;
 	std::shared_ptr<ITexture> texture = nullptr;
     auto texImageParam = mCurrentDrawCall->GetTexImageParam();

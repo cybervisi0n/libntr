@@ -10,6 +10,7 @@ void AppDebugMain();
 void AppInfoMain();
 
 // Debug menus (generally open in separate windows)
+void DebugGraphicsStatsMain(bool * openState);
 void DebugTextureCacheViewerMain(bool * openState);
 }
 
