@@ -19,9 +19,10 @@ static SDL_GLContext sContext;
 static ImGuiContext * sImguiContext;
 static bool sEnabled = false;
 static bool sPauseGameLogic = false;
-static constexpr ImVec2 sButtonSize = {100, 20};
-static constexpr auto MaxWindowWidth = 400;
-static constexpr auto MaxWindowHeight = 600;
+static constexpr ImVec2 sButtonSize = {150, 20};
+static constexpr auto MaxWindowWidth = 600;
+static constexpr auto MinWindowWidth = 400;
+static constexpr auto MaxWindowHeight = 800;
 
 static bool sShowAppConfig = false;
 static bool sShowAppPad = false;
@@ -72,6 +73,9 @@ static void MainMenuTab(const char * title, void (*appFunc)(void)) {
 void Main() {
     if(sEnabled) {
         u32 windowWidth = std::min<u32>(PercentXPx(0.5f), MaxWindowWidth);
+        if(windowWidth < MinWindowWidth) {
+            windowWidth = std::min<u32>(PercentXPx(1.0f), MinWindowWidth);
+        }
         u32 windowHeight = std::min<u32>(PercentYPx(0.75f), MaxWindowHeight);
         
         u32 windowX = CenteredXPx(windowWidth);

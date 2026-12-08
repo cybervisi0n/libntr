@@ -13,10 +13,15 @@ class OpenGlTexture : public ITexture {
   ~OpenGlTexture();
 
   void SetData(u32 width, u32 height, u8 * data) override;
-  void Activate() override;
+  unsigned int GetWidth() const override;
+  unsigned int GetHeight() const override;
+  unsigned int GetId() const override;
+  void Activate() const override;
 
  private:
-  unsigned int mGlTextureId;
+  unsigned int mGlTextureId = 0;
+  unsigned int mWidth = 0;
+  unsigned int mHeight = 0;
 };
 
 }

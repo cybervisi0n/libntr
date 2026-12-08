@@ -25,9 +25,23 @@ void OpenGlTexture::SetData(u32 width, u32 height, u8 * data) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);                
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA,        
                GL_UNSIGNED_BYTE, data);
+  mWidth = width;
+  mHeight = height;
 }
 
-void OpenGlTexture::Activate() {
+unsigned int OpenGlTexture::GetWidth() const {
+    return mWidth;
+}
+
+unsigned int OpenGlTexture::GetHeight() const {
+    return mHeight;
+}
+
+unsigned int OpenGlTexture::GetId() const {
+    return mGlTextureId;
+}
+
+void OpenGlTexture::Activate() const {
     #ifndef SDK_BUILD_ORBIS
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, mGlTextureId);

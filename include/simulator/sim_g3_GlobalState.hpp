@@ -106,6 +106,7 @@ class GlobalState {
   inline GXVRamTexPltt GetVramTexPalette() { return mVramTexPalette; }
   void * GetTexturePointer();
   void * GetTexturePalettePointer();
+  inline TextureCache& GetTextureCache() { return mTextureCache; }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);

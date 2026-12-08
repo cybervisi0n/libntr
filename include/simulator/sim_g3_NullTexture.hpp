@@ -13,7 +13,10 @@ class NullTexture : public ITexture {
   ~NullTexture();
 
   void SetData(u32 width, u32 height, u8 * data) override;
-  void Activate() override;
+  unsigned int GetWidth() const override;
+  unsigned int GetHeight() const override;
+  unsigned int GetId() const override;
+  void Activate() const override;
 };
 
 }

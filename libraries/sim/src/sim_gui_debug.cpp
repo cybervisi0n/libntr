@@ -7,10 +7,15 @@
 
 namespace SIM::GUI {
 
+static bool sTextureCacheViewerOpen = false;
+
 void AppDebugMain() {
     //ImGui::Begin("Debug", openState);
 
-    ImGui::Text("Debug menu");
+    ImGui::TextWrapped("Note: These functions are for debugging purposes and may not be optimized "
+         "for the use of a gamepad.");
+
+    AppButton("Texture Cache Viewer", &sTextureCacheViewerOpen, nullptr, DebugTextureCacheViewerMain);
 
     //ImGui::End();
 }
