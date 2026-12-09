@@ -283,6 +283,8 @@ void Process() {
 
         SDL_GL_SetSwapInterval(simConfig->vsyncInterval);
         
+      } else if (keyRead == simConfig->padSettings.swapScreensKey) {
+        simConfig->swapScreens = !simConfig->swapScreens;
       } else if(keyRead == simConfig->padSettings.frameCapKey) {
         SIM_SetFastForward(true);
         SDL_GL_SetSwapInterval(0);

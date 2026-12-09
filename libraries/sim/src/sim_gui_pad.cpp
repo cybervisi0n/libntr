@@ -141,6 +141,7 @@ void AppPadMain() {
     KeySettingButton("Right  ", 13, sConfig->padSettings.rightKey);
     KeySettingButton("Start  ", 14, sConfig->padSettings.startKey);
     KeySettingButton("Select ", 15, sConfig->padSettings.selectKey);
+    KeySettingButton("Swap Screens ", 42, sConfig->padSettings.swapScreensKey);
 
     ImGui::Columns(1, "pad2", false);
     ImGui::Separator();
