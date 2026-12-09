@@ -318,13 +318,13 @@ void LightColor(u32 data)
 
 void LightVector(u32 data)
 {
-    u8 lightVecX = (data & 0b1111111111);
+    u16 lightVecX = (data & 0b1111111111);
     u8 lightVecXSign = (lightVecX & 0b1000000000) >> 9;
     lightVecX = lightVecX & 0b111111111;
-    u8 lightVecY = (data & 0b11111111110000000000) >> 10;
+    u16 lightVecY = (data & 0b11111111110000000000) >> 10;
     u8 lightVecYSign = (lightVecY & 0b1000000000) >> 9;
     lightVecY = lightVecY & 0b111111111;
-    u8 lightVecZ = (data & 0b111111111100000000000000000000) >> 20;
+    u16 lightVecZ = (data & 0b111111111100000000000000000000) >> 20;
     u8 lightVecZSign = (lightVecZ & 0b1000000000) >> 9;
     lightVecZ = lightVecZ & 0b111111111;
     u8 lightNum = (data & 0b11000000000000000000000000000000) >> 30;
@@ -531,13 +531,13 @@ void MtxTranslate(fx32* trans)
 void Normal(u32 data)
 {
     auto& g3State = GetGlobalState();
-    u8 vecX = (data & 0b1111111111);
+    u16 vecX = (data & 0b1111111111);
     u8 vecXSign = (vecX & 0b1000000000) >> 9;
     vecX = vecX & 0b111111111;
-    u8 vecY = (data & 0b11111111110000000000) >> 10;
+    u16 vecY = (data & 0b11111111110000000000) >> 10;
     u8 vecYSign = (vecY & 0b1000000000) >> 9;
     vecY = vecY & 0b111111111;
-    u8 vecZ = (data & 0b111111111100000000000000000000) >> 20;
+    u16 vecZ = (data & 0b111111111100000000000000000000) >> 20;
     u8 vecZSign = (vecZ & 0b1000000000) >> 9;
     vecZ = vecZ & 0b111111111;
 
