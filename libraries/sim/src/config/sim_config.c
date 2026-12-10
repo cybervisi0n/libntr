@@ -104,6 +104,10 @@ static int IniHandler(void* user, const char* section, const char* name,
         strncpy(config->secondaryDns, value, sizeof(config->secondaryDns)-1);
     }
 
+    if(MATCH("General", "RtcOffset")) {
+        config->rtcOffset = atoi(value);
+    }
+
     // PAD
     if(MATCH("PAD", "JoyAxisDeadzone")) {
         config->padSettings.joyAxisDeadzone = atoi(value);
@@ -544,6 +548,7 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
 #endif
     aConfig->slot2Type = SIM_CTRDG_SLOT2TYPE_NOTHING;
     memset(aConfig->agbRomFileName, 0, SIM_CONFIG_AGB_ROM_FILE_NAME_LEN);
+    aConfig->rtcOffset = 0;
 
     aConfig->padSettings.joyAxisDeadzone = 32767 / 4;
     aConfig->padSettings.aKey = SDLK_z;
@@ -664,6 +669,7 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "AgbRomFileName=%s\n", aConfig->agbRomFileName);
     fprintf(configFile, "PrimaryDns=%s\n", aConfig->primaryDns);
     fprintf(configFile, "SecondaryDns=%s\n", aConfig->secondaryDns);
+    fprintf(configFile, "RtcOffset=%d\n", aConfig->rtcOffset);
     fprintf(configFile, "\n");
 
     fprintf(configFile, "[PAD]\n");

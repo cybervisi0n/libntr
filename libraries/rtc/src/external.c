@@ -10,6 +10,8 @@
 
 #ifdef SDK_PORT
 #include <time.h>
+#include "simulator/sim.h"
+#include "simulator/config/sim_config.h"
 #endif
 
 #if (SDK_VERSION_MAJOR == 4 || (!defined(SDK_TWL)))
@@ -185,6 +187,10 @@ static void getPCTime( RTCTime* theTime )
 {
     struct tm * timeinfo;
     time_t currentTime = time( NULL );
+
+    SIM_config_type * config = SIM_GetConfigPtr();
+    currentTime += config->rtcOffset;
+
     timeinfo = localtime( &currentTime );
     theTime->hour = timeinfo->tm_hour;
     theTime->minute = timeinfo->tm_min;
@@ -195,6 +201,10 @@ static void getPCDate( RTCDate* theDate )
 {
     struct tm * timeinfo;
     time_t currentTime = time( NULL );
+
+    SIM_config_type * config = SIM_GetConfigPtr();
+    currentTime += config->rtcOffset;
+
     timeinfo = localtime( &currentTime );
 
     theDate->year = timeinfo->tm_year - 100;

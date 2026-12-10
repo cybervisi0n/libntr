@@ -108,6 +108,7 @@ typedef struct {
     char agbRomFileName[SIM_CONFIG_AGB_ROM_FILE_NAME_LEN]; /* Slot 2 GBA ROM file name */
     char primaryDns[16]; /* Primary DNS for the online server */
     char secondaryDns[16]; /* Secondary DNS for the online server */
+    s64 rtcOffset; /* Offset in seconds for the hardware rtc */
 } SIM_config_type;
 
 #ifdef __cplusplus
