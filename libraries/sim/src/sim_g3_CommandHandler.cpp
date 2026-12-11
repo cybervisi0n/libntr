@@ -270,23 +270,14 @@ void DiffAmb(u32 data)
     RGBBytes diffuse;
     RGBBytes ambient;
 
-    diffuse.r = (data & 0b11111);
-    diffuse.g = (data & 0b1111100000) >> 5;
-    diffuse.b = (data & 0b111110000000000) >> 10;
-
-    diffuse.r <<=3;
-    diffuse.g <<=3;
-    diffuse.b <<=3;
-
     bool setVtxColor = ((data & 0b1000000000000000) >> 15) != 0;
 
-    ambient.r = (data & 0b111110000000000000000) >> 16;
-    ambient.g = (data & 0b11111000000000000000000000) >> 21;
-    ambient.b = (data & 0b1111100000000000000000000000000) >> 26;
-
-    ambient.r <<=3;
-    ambient.g <<=3;
-    ambient.b <<=3;
+    diffuse.bytes[0] = data & 0x1F;
+    diffuse.bytes[1] = (data >> 5) & 0x1F;
+    diffuse.bytes[2] = (data >> 10) & 0x1F;
+    ambient.bytes[0] = (data >> 16) & 0x1F;
+    ambient.bytes[1] = (data >> 21) & 0x1F;
+    ambient.bytes[2] = (data >> 26) & 0x1F;
 
     if(setVtxColor) {
         g3State.SetVertexColor(diffuse);
@@ -304,48 +295,41 @@ void Identity()
 
 void LightColor(u32 data)
 {
-    RGBBytes color;
-    color.r = (data & 0b11111);
-    color.g = (data & 0b1111100000) >> 5;
-    color.b = (data & 0b111110000000000) >> 10;
-    color.r <<= 3;
-    color.g <<= 3;
-    color.b <<= 3;
-    u8 lightNum = (data & 0b11000000000000000000000000000000) >> 30;
+    RGBBytes color; 
+    u32 l = data >> 30;
+    color.bytes[0] = data & 0x1F;
+    color.bytes[1] = (data >> 5) & 0x1F;
+    color.bytes[2] = (data >> 10) & 0x1F;
 
-    GetGlobalState().SetLightColor(lightNum, color);
+    GetGlobalState().SetLightColor(l, color);
 }
 
 void LightVector(u32 data)
 {
-    u16 lightVecX = (data & 0b1111111111);
-    u8 lightVecXSign = (lightVecX & 0b1000000000) >> 9;
-    lightVecX = lightVecX & 0b111111111;
-    u16 lightVecY = (data & 0b11111111110000000000) >> 10;
-    u8 lightVecYSign = (lightVecY & 0b1000000000) >> 9;
-    lightVecY = lightVecY & 0b111111111;
-    u16 lightVecZ = (data & 0b111111111100000000000000000000) >> 20;
-    u8 lightVecZSign = (lightVecZ & 0b1000000000) >> 9;
-    lightVecZ = lightVecZ & 0b111111111;
-    u8 lightNum = (data & 0b11000000000000000000000000000000) >> 30;
+    u32 l = data >> 30;
+    s16 dir[3];
+    dir[0] = (s16)((data & 0x000003FF) << 6) >> 6;
+    dir[1] = (s16)((data & 0x000FFC00) >> 4) >> 6;
+    dir[2] = (s16)((data & 0x3FF00000) >> 14) >> 6;
+    s16 dirFinal[3];
 
-    FloatVec3 vector = {};
+    auto vecMatrix = GetGlobalState().GetVectorMatrix();
 
-    // Should get us a number from -1 to 1
-    vector.x = (float)lightVecX / 511.0f;
-    if(lightVecXSign) {
-        vector.x = vector.x * -1.0f;
-    }
-    vector.y = (float)lightVecY / 511.0f;
-    if(lightVecYSign) {
-        vector.y = vector.y * -1.0f;
-    }
-    vector.z = (float)lightVecZ / 511.0f;
-    if(lightVecZSign) {
-        vector.z = vector.z * -1.0f;
-    }
+    dirFinal[0] = (-((dir[0]*vecMatrix.a[0] + dir[1]*vecMatrix.a[4] + dir[2]*vecMatrix.a[8] ) >> 12) << 21) >> 21;
+    dirFinal[1] = (-((dir[0]*vecMatrix.a[1] + dir[1]*vecMatrix.a[5] + dir[2]*vecMatrix.a[9] ) >> 12) << 21) >> 21;
+    dirFinal[2] = (-((dir[0]*vecMatrix.a[2] + dir[1]*vecMatrix.a[6] + dir[2]*vecMatrix.a[10]) >> 12) << 21) >> 21;
+    s32 den =              -(((dir[0]*vecMatrix.a[2] + dir[1]*vecMatrix.a[6] + dir[2]*vecMatrix.a[10]) << 9) >> 21) + (1<<9);
 
-    GetGlobalState().SetLightVector(lightNum, vector);
+
+    s32 specRecip[4];
+    memcpy(specRecip, GetGlobalState().GetSpecularReciprocal(), sizeof(s32) * 4);
+
+    if (den == 0) specRecip[l] = 0;
+    else specRecip[l] = (1<<18) / den;
+
+    GetGlobalState().SetSpecularReciprocal(specRecip);
+
+    GetGlobalState().SetLightVector(l, dirFinal);
 }
 
 //Load Matrix
@@ -531,125 +515,86 @@ void MtxTranslate(fx32* trans)
 void Normal(u32 data)
 {
     auto& g3State = GetGlobalState();
-    u16 vecX = (data & 0b1111111111);
-    u8 vecXSign = (vecX & 0b1000000000) >> 9;
-    vecX = vecX & 0b111111111;
-    u16 vecY = (data & 0b11111111110000000000) >> 10;
-    u8 vecYSign = (vecY & 0b1000000000) >> 9;
-    vecY = vecY & 0b111111111;
-    u16 vecZ = (data & 0b111111111100000000000000000000) >> 20;
-    u8 vecZSign = (vecZ & 0b1000000000) >> 9;
-    vecZ = vecZ & 0b111111111;
+    auto vecMatrix = g3State.GetVectorMatrix();
 
-    float normalVectorIn[3];
-    // Should get us a number from -1 to 1
-    normalVectorIn[0] = (float)vecX / 511.0f;
-    if(vecXSign) {
-        normalVectorIn[0] = normalVectorIn[0] * -1.0f;
-    }
-    normalVectorIn[1] = (float)vecY / 511.0f;
-    if(vecYSign) {
-        normalVectorIn[1] = normalVectorIn[1] * -1.0f;
-    }
-    normalVectorIn[2] = (float)vecZ / 511.0f;
-    if(vecZSign) {
-        normalVectorIn[2] = normalVectorIn[2] * -1.0f;
-    }
+    s16 normalVec[3];
 
-    //Multiply by the vector matrix
-    float normalVector[3];
-    MtxFx44 vectorMatrix = g3State.GetVectorMatrix();
-    normalVector[0] = (normalVectorIn[0] * FX_FX32_TO_F32(vectorMatrix.m[0][0]))
-                    + (normalVectorIn[1] * FX_FX32_TO_F32(vectorMatrix.m[1][0]))
-                    + (normalVectorIn[2] * FX_FX32_TO_F32(vectorMatrix.m[2][0]));
+    normalVec[0] = (s16)((data & 0x000003FF) << 6) >> 6;
+    normalVec[1] = (s16)((data & 0x000FFC00) >> 4) >> 6;
+    normalVec[2] = (s16)((data & 0x3FF00000) >> 14) >> 6;
+
+    s16 normalTrans[3];
+
+    normalTrans[0] = ((normalVec[0]*vecMatrix.a[0] + normalVec[1]*vecMatrix.a[4] + normalVec[2]*vecMatrix.a[8]) << 9) >> 21;
+    normalTrans[1] = ((normalVec[0]*vecMatrix.a[1] + normalVec[1]*vecMatrix.a[5] + normalVec[2]*vecMatrix.a[9]) << 9) >> 21;
+    normalTrans[2] = ((normalVec[0]*vecMatrix.a[2] + normalVec[1]*vecMatrix.a[6] + normalVec[2]*vecMatrix.a[10]) << 9) >> 21;
+
+    s32 c = 0;
+
+    const auto specularColor = g3State.GetSpecularColor();
+    const auto emissionColor = g3State.GetEmissionColor();
+    const auto diffuseColor = g3State.GetDiffuseColor();
+    const auto ambientColor = g3State.GetAmbientColor();
+    const s32 * specRecip = g3State.GetSpecularReciprocal();
+
+    u32 vtxbuff[3] =
+    {
+        (u32)emissionColor.bytes[0] << 14,
+        (u32)emissionColor.bytes[1] << 14,
+        (u32)emissionColor.bytes[2] << 14
+    };
     
-    normalVector[1] = (normalVectorIn[0] * FX_FX32_TO_F32(vectorMatrix.m[0][1]))
-                    + (normalVectorIn[1] * FX_FX32_TO_F32(vectorMatrix.m[1][1]))
-                    + (normalVectorIn[2] * FX_FX32_TO_F32(vectorMatrix.m[2][1]));
+    for (int i = 0; i < 4; i++)
+    {
+        if (!((g3State.GetCurrentDrawCall()->GetPolygonAttr().lightFlag >> i) & 1))
+            continue;
 
-    normalVector[2] = (normalVectorIn[0] * FX_FX32_TO_F32(vectorMatrix.m[0][2]))
-                    + (normalVectorIn[1] * FX_FX32_TO_F32(vectorMatrix.m[1][2]))
-                    + (normalVectorIn[2] * FX_FX32_TO_F32(vectorMatrix.m[2][2]));
+        const s16 * lightDirection = g3State.GetLightVector(i);
+        const auto lightColor = g3State.GetLightColor(i);
 
-    g3State.SetNextNormal(normalVector[0], normalVector[1], normalVector[2]);
+        s32 dot = ((lightDirection[0]*normalTrans[0]) >> 9) +
+                  ((lightDirection[1]*normalTrans[1]) >> 9) +
+                  ((lightDirection[2]*normalTrans[2]) >> 9);
 
-    // Calculate the color
-
-    float color[3] = {};
-    auto emissionColor = g3State.GetEmissionColor();
-    auto specularColor = g3State.GetSpecularColor();
-    auto diffuseColor = g3State.GetDiffuseColor();
-    auto ambientColor = g3State.GetAmbientColor();
-
-    color[0] = (float)emissionColor.r / 255.0f;
-    color[1] = (float)emissionColor.g / 255.0f;
-    color[2] = (float)emissionColor.b / 255.0f;
-
-    for(int lightNum=0; lightNum<4; lightNum++) {
-        auto lightColor = g3State.GetLightColor(lightNum);
-        if((g3State.GetCurrentDrawCall()->GetPolygonAttr().lightFlag >> lightNum) & 1)
+        s32 shinelevel;
+        if (dot > 0) 
         {
-            // Light is enabled
+            s32 diffdot = (dot << 21) >> 21;
+            vtxbuff[0] += (diffuseColor.bytes[0] * lightColor.bytes[0] * diffdot) & 0xFFFFF;
+            vtxbuff[1] += (diffuseColor.bytes[1] * lightColor.bytes[1] * diffdot) & 0xFFFFF;
+            vtxbuff[2] += (diffuseColor.bytes[2] * lightColor.bytes[2] * diffdot) & 0xFFFFF;
 
-            // Multiply light vector by vector matrix
-            auto currentLightVector = g3State.GetLightVector(lightNum);
-            float lightVector[3];
-            lightVector[0] = (currentLightVector.x * FX_FX32_TO_F32(vectorMatrix.m[0][0]))
-                           + (currentLightVector.y * FX_FX32_TO_F32(vectorMatrix.m[1][0]))
-                           + (currentLightVector.z * FX_FX32_TO_F32(vectorMatrix.m[2][0]));
+            dot += normalTrans[2];
+            dot = (dot << 21) >> 21;
+            dot = ((dot * dot) >> 10) & 0x3FF;
 
-            lightVector[1] = (currentLightVector.x * FX_FX32_TO_F32(vectorMatrix.m[0][1]))
-                           + (currentLightVector.y * FX_FX32_TO_F32(vectorMatrix.m[1][1]))
-                           + (currentLightVector.z * FX_FX32_TO_F32(vectorMatrix.m[2][1]));
+            shinelevel = ((dot * specRecip[i]) >> 8) - (1<<9);
 
-            lightVector[2] = (currentLightVector.x * FX_FX32_TO_F32(vectorMatrix.m[0][2]))
-                           + (currentLightVector.y * FX_FX32_TO_F32(vectorMatrix.m[1][2]))
-                           + (currentLightVector.z * FX_FX32_TO_F32(vectorMatrix.m[2][2]));
-
-            //Calculate Diffuse level
-            float diffuseLevel = (lightVector[0] * normalVector[0])
-                               + (lightVector[1] * normalVector[1])
-                               + (lightVector[2] * normalVector[2]);
-
-            diffuseLevel = diffuseLevel * -1.0f;
-            if(diffuseLevel < 0.0f) {
-                diffuseLevel = 0.0f;
+            if (shinelevel < 0) shinelevel = 0;
+            else
+            {
+                shinelevel = (shinelevel << 18) >> 18;
+                if (shinelevel < 0) shinelevel = 0;
+                else if (shinelevel > 0x1FF) shinelevel = 0x1FF;
             }
-
-            //Specular color
-            color[0] = color[0] + (((float)specularColor.r / 255.0f) * ((float)lightColor.r / 255.0f)); // * ShininessLevel TODO
-            color[1] = color[1] + (((float)specularColor.g / 255.0f) * ((float)lightColor.g / 255.0f)); // * ShininessLevel TODO
-            color[2] = color[2] + (((float)specularColor.b / 255.0f) * ((float)lightColor.b / 255.0f)); // * ShininessLevel TODO
-
-            //Diffuse color
-            color[0] = color[0] + (((float)diffuseColor.r / 255.0f) * ((float)lightColor.r / 255.0f) * diffuseLevel); // * DiffuseLevel TODO
-            color[1] = color[1] + (((float)diffuseColor.g / 255.0f) * ((float)lightColor.g / 255.0f) * diffuseLevel); // * DiffuseLevel TODO
-            color[2] = color[2] + (((float)diffuseColor.b / 255.0f) * ((float)lightColor.b / 255.0f) * diffuseLevel); // * DiffuseLevel TODO
-
-            //Ambient color
-            color[0] = color[0] + (((float)ambientColor.r / 255.0f) * ((float)lightColor.r / 255.0f));
-            color[1] = color[1] + (((float)ambientColor.g / 255.0f) * ((float)lightColor.g / 255.0f));
-            color[2] = color[2] + (((float)ambientColor.b / 255.0f) * ((float)lightColor.b / 255.0f));
         }
-    }
+        else shinelevel = 0;
 
-    if(color[0] > 1.0f) {
-        color[0] = 1.0f;
-    }
-    if(color[1] > 1.0f) {
-        color[1] = 1.0f;
-    }
-    if(color[2] > 1.0f) {
-        color[2] = 1.0f;
+        vtxbuff[0] += ((specularColor.bytes[0] * shinelevel) + (ambientColor.bytes[0] << 9)) * lightColor.bytes[0];
+        vtxbuff[1] += ((specularColor.bytes[1] * shinelevel) + (ambientColor.bytes[1] << 9)) * lightColor.bytes[1];
+        vtxbuff[2] += ((specularColor.bytes[2] * shinelevel) + (ambientColor.bytes[2] << 9)) * lightColor.bytes[2];
+
+        c++;
     }
 
     RGBBytes vertexColor;
 
 
-    vertexColor.r = (u8)(color[0] * 255.0f);
-    vertexColor.g = (u8)(color[1] * 255.0f);
-    vertexColor.b = (u8)(color[2] * 255.0f);
+    vertexColor.r = ((vtxbuff[0] >> 11 > 255) ? 255 : (vtxbuff[0] >> 11));
+    vertexColor.g = ((vtxbuff[1] >> 11 > 255) ? 255 : (vtxbuff[1] >> 11));
+    vertexColor.b = ((vtxbuff[2] >> 11 > 255) ? 255 : (vtxbuff[2] >> 11));
 
+    g3State.SetNextNormal(FX_FX16_TO_F32(normalTrans[0]), FX_FX16_TO_F32(normalTrans[1]), FX_FX16_TO_F32(normalTrans[2]));
     g3State.SetVertexColor(vertexColor);
 }
 
@@ -710,23 +655,12 @@ void SpecEmi(u32 data)
     RGBBytes emissionColor;
     auto& g3State = GetGlobalState();
 
-    specularColor.r = (data & 0b11111);
-    specularColor.g = (data & 0b1111100000) >> 5;
-    specularColor.b = (data & 0b111110000000000) >> 10;
-    specularColor.r <<= 3;
-    specularColor.g <<= 3;
-    specularColor.b <<= 3;
-    bool setVtxColor = ((data & 0b1000000000000000) >> 15) != 0;
-    emissionColor.r = (data & 0b111110000000000000000) >> 16;
-    emissionColor.g = (data & 0b11111000000000000000000000) >> 21;
-    emissionColor.b = (data & 0b1111100000000000000000000000000) >> 26;
-    emissionColor.r <<= 3;
-    emissionColor.g <<= 3;
-    emissionColor.b <<= 3;
-
-    if(setVtxColor) {
-        g3State.SetVertexColor(specularColor);
-    }
+    specularColor.bytes[0] = data & 0x1F;
+    specularColor.bytes[1] = (data >> 5) & 0x1F;
+    specularColor.bytes[2] = (data >> 10) & 0x1F;
+    emissionColor.bytes[0] = (data >> 16) & 0x1F;
+    emissionColor.bytes[1] = (data >> 21) & 0x1F;
+    emissionColor.bytes[2] = (data >> 26) & 0x1F;
 
     g3State.SetSpecularColor(specularColor);
     g3State.SetEmissionColor(emissionColor);

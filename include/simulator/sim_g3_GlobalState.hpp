@@ -22,15 +22,6 @@ union RGBBytes {
     };
 };
 
-union FloatVec3 {
-    float nums[3];
-    struct {
-        float x;
-        float y;
-        float z;
-    };
-};
-
 struct FixedPointVertex {
     union {
         struct {
@@ -90,7 +81,7 @@ class GlobalState {
   inline RGBBytes GetSpecularColor() { return mSpecularColor; }
   inline RGBBytes GetEmissionColor() { return mEmissionColor; }
   inline RGBBytes GetLightColor(int lightId) { return mLightColor[lightId]; }
-  inline FloatVec3 GetLightVector(int lightId) { return mLightVector[lightId]; }
+  inline const s16 * GetLightVector(int lightId) { return (const s16*)(mLightVector[lightId].data()); }
   inline int GetCurrentIndexInPolygon() { return mCurrentIndexInPolygon; }
   inline bool GetPolygonReady() { return mPolygonReady; }
   inline u32 GetTriStripTriangleIndex() { return mTriStripTriangleIndex; }
@@ -110,6 +101,7 @@ class GlobalState {
   void * GetTexturePalettePointer();
   inline TextureCache& GetTextureCache() { return mTextureCache; }
   inline u32 GetDrawCallCountThisFrame() { return mDrawCallCountThisFrame; }
+  inline const s32 * GetSpecularReciprocal() { return (const s32*)mSpecularReciprocal.data(); }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);
@@ -123,7 +115,11 @@ class GlobalState {
   inline void SetSpecularColor(const RGBBytes& color) { mSpecularColor = color; }
   inline void SetEmissionColor(const RGBBytes& color) { mEmissionColor = color; }
   inline void SetLightColor(int lightId, const RGBBytes& color) { mLightColor[lightId] = color; }
-  inline void SetLightVector(int lightId, const FloatVec3& vector) { mLightVector[lightId] = vector; }
+  inline void SetLightVector(int lightId, const s16 * vector) { 
+    mLightVector[lightId][0] = vector[0];
+    mLightVector[lightId][1] = vector[1];
+    mLightVector[lightId][2] = vector[2]; 
+  }
   inline void SetCurrentIndexInPolygon(int index) { mCurrentIndexInPolygon = index; }
   inline void SetPolygonReady(bool ready) { mPolygonReady = ready; }
   inline void SetTriStripTriangleIndex(u32 index) { mTriStripTriangleIndex = index; }
@@ -141,6 +137,12 @@ class GlobalState {
   }
   inline void SetVramTex(GXVRamTex tex) { mVramTex = tex; }
   inline void SetVramTexPalette(GXVRamTexPltt texPalette) { mVramTexPalette = texPalette; }
+  inline void SetSpecularReciprocal(const s32 * specRecip) {
+    mSpecularReciprocal[0] = specRecip[0];
+    mSpecularReciprocal[1] = specRecip[1];
+    mSpecularReciprocal[2] = specRecip[2];
+    mSpecularReciprocal[3] = specRecip[3];
+  }
 
  private:
   void UpdateClipMatrix();
@@ -150,7 +152,7 @@ class GlobalState {
   u32 mDrawCallCountThisFrame = 0;
 
   std::array<RGBBytes, 4> mLightColor = {};
-  std::array<FloatVec3, 4> mLightVector = {};
+  std::array<std::array<s16, 3>, 4> mLightVector = {};
 
   std::array<float, 3> mNextNormal = {};
 
@@ -169,6 +171,7 @@ class GlobalState {
   RGBBytes mAmbientColor = {0};
   RGBBytes mSpecularColor = {0};
   RGBBytes mEmissionColor = {0};
+  std::array<s32, 4> mSpecularReciprocal = {0};
 
   MtxFx44 mCurrentProjectionMatrix = {};
   MtxFx44 mCurrentPositionMatrix = {};
