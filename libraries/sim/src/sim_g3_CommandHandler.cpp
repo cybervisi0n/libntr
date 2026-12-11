@@ -280,7 +280,11 @@ void DiffAmb(u32 data)
     ambient.bytes[2] = (data >> 26) & 0x1F;
 
     if(setVtxColor) {
-        g3State.SetVertexColor(diffuse);
+        RGBBytes vertexColorBytes = diffuse;
+        vertexColorBytes.r = (((u32)vertexColorBytes.r * 0xFF) / 0x1F);
+        vertexColorBytes.g = (((u32)vertexColorBytes.g * 0xFF) / 0x1F);
+        vertexColorBytes.b = (((u32)vertexColorBytes.b * 0xFF) / 0x1F);
+        g3State.SetVertexColor(vertexColorBytes);
     }
 
     g3State.SetDiffuseColor(diffuse);
