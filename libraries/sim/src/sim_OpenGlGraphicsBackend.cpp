@@ -566,7 +566,7 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
                     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
                 }
             } else {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             }
 
             if(texImageParam.repeatT) {
@@ -577,7 +577,7 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
                     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
                 }
             } else {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             }
             
             GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "u_texture");
