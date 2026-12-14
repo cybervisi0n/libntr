@@ -7,7 +7,7 @@
 #include "simulator/sim_g3_GlobalState.hpp"
 #include "simulator/sim_g3_OpenGlTexture.hpp"
 
-static const char * CursorVertexShader =
+static const char * SimpleVertexShader =
 #include "shaders/simple_vertex.glsl"
 ;
 
@@ -23,6 +23,10 @@ static const char * G3FragmentShader =
 #include "shaders/g3_fragment.glsl"
 ;
 
+static const char * G3PostProcessFragmentShader = 
+#include "shaders/g3_post_process_fragment.glsl"
+;
+
 static const char * G2VertexShader = 
 #include "shaders/g2_vertex.glsl"
 ;
@@ -34,7 +38,7 @@ static const char * G2FragmentShader =
 namespace SIM {
 
 
-struct TouchCursorVertex {
+struct SimpleVertex {
   float coords[3];
   float texCoords[2];
 };
@@ -134,6 +138,19 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   GenerateTexture(mObjWindowTexture, SIM_NDS_SCREEN_WIDTH,
                   SIM_NDS_SCREEN_HEIGHT * 2);
 
+  // Post process framebuffer and texture
+  glGenFramebuffers(1, &mG3PostProcessFrameBuffer);
+  glBindFramebuffer(GL_FRAMEBUFFER, mG3PostProcessFrameBuffer);
+  glGenTextures(1, &mG3PostProcessRenderTexture);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, mG3PostProcessRenderTexture);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                         mG3PostProcessRenderTexture, 0);
+
   // 3D Framebuffer render texture
   glGenFramebuffers(1, &mG3FrameBuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
@@ -171,13 +188,23 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   CompileFragmentShader(mG3FragmentShader, G3FragmentShader);
   LinkShader(mG3ShaderProgram, mG3VertexShader, mG3FragmentShader);
 
+  // Setup G3 Post-Processing Shader Program
+  mG3PostProcessShaderProgram = glCreateProgram();
+  CompileVertexShader(mG3PostProcessVertexShader, SimpleVertexShader);
+  CompileFragmentShader(mG3PostProcessFragmentShader, G3PostProcessFragmentShader);
+  LinkShader(mG3PostProcessShaderProgram, mG3PostProcessVertexShader, mG3PostProcessFragmentShader);
+  GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_texture");
+  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 0);
+
+
+
   // Setup G2 Shader Program
   mG2ShaderProgram = glCreateProgram();
   CompileVertexShader(mG2VertexShader, G2VertexShader);
   CompileFragmentShader(mG2FragmentShader, G2FragmentShader);
   LinkShader(mG2ShaderProgram, mG2VertexShader, mG2FragmentShader);
 
-  GLint texUnitLoc = glGetUniformLocation(mG2ShaderProgram, "myTexture");
+  texUnitLoc = glGetUniformLocation(mG2ShaderProgram, "myTexture");
   glProgramUniform1i(mG2ShaderProgram, texUnitLoc, 0);
 
   // Set up the texture units in the shader
@@ -216,6 +243,23 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   glDisableVertexAttribArray(2);
   glDisableVertexAttribArray(3);
 
+  // G3 Post Process Vertex Array/Buffer
+  glGenVertexArrays(1, &mG3PostProcessVertexArray);
+  glBindVertexArray(mG3PostProcessVertexArray);
+
+  glGenBuffers(1, &mG3PostProcessVertexBuffer);
+
+  glBindBuffer(GL_ARRAY_BUFFER, mG3PostProcessVertexBuffer);
+
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SimpleVertex), (void*)0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(SimpleVertex), (void*)(3 * sizeof(float)));
+
+  glBindVertexArray(0);
+  glDisableVertexAttribArray(0);
+  glDisableVertexAttribArray(1);
+
   glGenVertexArrays(1, &mG2VertexArray);
   glBindVertexArray(mG2VertexArray);
   glGenBuffers(1, &mG2VertexBuffer);
@@ -251,21 +295,21 @@ void OpenGlGraphicsBackend::InitTouchCursor() {
 
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(TouchCursorVertex), (void*)0);
-  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(TouchCursorVertex), (void*)(3 * sizeof(float)));
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(SimpleVertex), (void*)0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(SimpleVertex), (void*)(3 * sizeof(float)));
 
   glBindVertexArray(0);
   glDisableVertexAttribArray(0);
   glDisableVertexAttribArray(1);
 
   mTouchCursorShaderProgram = glCreateProgram();
-  CompileVertexShader(mTouchCursorVertexShader, CursorVertexShader);
+  CompileVertexShader(mTouchCursorVertexShader, SimpleVertexShader);
   CompileFragmentShader(mTouchCursorFragmentShader, CursorFragmentShader);
   LinkShader(mTouchCursorShaderProgram, mTouchCursorVertexShader, mTouchCursorFragmentShader);
 }
 
 void OpenGlGraphicsBackend::DrawTouchCursor(int x, int y) {
-    TouchCursorVertex cursorVerts[6];
+    SimpleVertex cursorVerts[6];
     auto sdlWindow = SIM_GetSDLWindow();
     int windowWidth = 0;
     int windowHeight = 0;
@@ -325,18 +369,19 @@ void OpenGlGraphicsBackend::DrawTouchCursor(int x, int y) {
     glBindVertexArray(mTouchCursorVertexArray);
     glBindBuffer(GL_ARRAY_BUFFER, mTouchCursorVertexBuffer);
 
-    glBufferData(GL_ARRAY_BUFFER, sizeof(TouchCursorVertex) * 6, cursorVerts, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(SimpleVertex) * 6, cursorVerts, GL_STATIC_DRAW);
 
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void OpenGlGraphicsBackend::Activate2D() {
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
-  glUseProgram(mG2ShaderProgram);
-
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
+  DrawG3PostProcess();
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+  
+  glUseProgram(mG2ShaderProgram);
 }
 
 void OpenGlGraphicsBackend::Activate3D() {
@@ -488,6 +533,12 @@ void OpenGlGraphicsBackend::SetInternalResolution(int internalRes) {
       GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
       SIM_NDS_SCREEN_WIDTH * mInternalResolution,
       SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution);
+  
+  glBindTexture(GL_TEXTURE_2D, mG3PostProcessRenderTexture);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution,
+               0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 }
 void OpenGlGraphicsBackend::DrawScreenQuad() {
 #ifdef SDK_TRACY_ENABLE
@@ -496,7 +547,7 @@ void OpenGlGraphicsBackend::DrawScreenQuad() {
   glActiveTexture(GL_TEXTURE0 + BgTextureUnits[0]);
   if(mBgEnabled[0]) {
     if(mBg0As3d) {
-      glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
+      glBindTexture(GL_TEXTURE_2D, mG3PostProcessRenderTexture);
     } else {
       glBindTexture(GL_TEXTURE_2D, mBgTextures[0]);
     }
@@ -635,6 +686,38 @@ void OpenGlGraphicsBackend::SetCull(GXCull cull) {
             glDisable( GL_CULL_FACE );
             break;
     }
+}
+
+void OpenGlGraphicsBackend::DrawG3PostProcess() {
+  glBindFramebuffer(GL_FRAMEBUFFER, mG3PostProcessFrameBuffer);
+  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+  glUseProgram(mG3PostProcessShaderProgram);
+
+  glViewport(0, 0,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution);
+
+  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
+
+  const SimpleVertex FullScreenQuad[] = {
+    {-1.0f, -1.0f, 1.0f, 0.0f, 0.0f},
+    {-1.0f, 1.0f,  1.0f, 0.0f, 1.0f},
+    {1.0f,  -1.0f, 1.0f, 1.0f, 0.0f},
+    {1.0f,  -1.0f, 1.0f, 1.0f, 0.0f},
+    {1.0f,  1.0f,  1.0f, 1.0f, 1.0f},
+    {-1.0f, 1.0f,  1.0f, 0.0f, 1.0f},
+  };
+
+  glBindVertexArray(mG3PostProcessVertexArray);
+  glBindBuffer(GL_ARRAY_BUFFER, mG3PostProcessVertexBuffer);
+
+  glBufferData(GL_ARRAY_BUFFER, sizeof(SimpleVertex) * 6, FullScreenQuad, GL_STATIC_DRAW);
+
+  glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 }
