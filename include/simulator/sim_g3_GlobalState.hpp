@@ -102,6 +102,9 @@ class GlobalState {
   inline TextureCache& GetTextureCache() { return mTextureCache; }
   inline u32 GetDrawCallCountThisFrame() { return mDrawCallCountThisFrame; }
   inline const s32 * GetSpecularReciprocal() { return (const s32*)mSpecularReciprocal.data(); }
+  inline float * GetFogDepthTable() { return mFogDepthTable; }
+  inline float * GetFogDensityTable() { return mFogDensityTable; }
+  inline float * GetFogColor() { return mFogColor; }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);
@@ -143,6 +146,14 @@ class GlobalState {
     mSpecularReciprocal[2] = specRecip[2];
     mSpecularReciprocal[3] = specRecip[3];
   }
+  inline void SetFogColor(float r, float g, float b, float a) {
+    mFogColor[0] = r;
+    mFogColor[1] = g;
+    mFogColor[2] = b;
+    mFogColor[3] = a;
+  }
+  void SetFogDepthTable(float * depthTable);
+  void SetFogDensityTable(float * densityTable);
 
  private:
   void UpdateClipMatrix();
@@ -198,6 +209,10 @@ class GlobalState {
 
   GXVRamTex mVramTex;
   GXVRamTexPltt mVramTexPalette;
+
+  float mFogColor[4] = {};
+  float mFogDepthTable[32] = {};
+  float mFogDensityTable[32] = {};
 };
 
 GlobalState& GetGlobalState();

@@ -151,6 +151,23 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                          mG3PostProcessRenderTexture, 0);
 
+  glGenFramebuffers(1, &mG3PostProcessDepthFrameBuffer);
+  glBindFramebuffer(GL_FRAMEBUFFER, mG3PostProcessDepthFrameBuffer);
+  glGenTextures(1, &mG3PostProcessDepthTexture);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, mG3PostProcessDepthTexture);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                         mG3PostProcessRenderTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
+                         mG3PostProcessDepthTexture, 0);
+
   // 3D Framebuffer render texture
   glGenFramebuffers(1, &mG3FrameBuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
@@ -166,7 +183,7 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   glGenRenderbuffers(1, &mG3RenderBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
   SetInternalResolution(simConfig->internalResolutionScale);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
                             GL_RENDERBUFFER, mG3RenderBuffer);
 
   // Check FBO status
@@ -193,8 +210,10 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   CompileVertexShader(mG3PostProcessVertexShader, SimpleVertexShader);
   CompileFragmentShader(mG3PostProcessFragmentShader, G3PostProcessFragmentShader);
   LinkShader(mG3PostProcessShaderProgram, mG3PostProcessVertexShader, mG3PostProcessFragmentShader);
-  GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_texture");
+  GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_colorTexture");
   glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 0);
+  texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_depthTexture");
+  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 1);
 
 
 
@@ -388,16 +407,12 @@ void OpenGlGraphicsBackend::Activate3D() {
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
 
-  // Setup 3D Viewport
-  if (s_reg_GX_POWCNT >> 15) {
-    glViewport(0, SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
-               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
-               SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
-  } else {
-    glViewport(0, 0,
-               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
-               SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
-  }
+
+  glViewport(0, 0,
+             SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+             SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
+
+
 
   // Activate 3D shader
   glUseProgram(mG3ShaderProgram);
@@ -525,20 +540,26 @@ void OpenGlGraphicsBackend::SetInternalResolution(int internalRes) {
   glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
-               SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
                0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
   glRenderbufferStorage(
-      GL_RENDERBUFFER, GL_DEPTH24_STENCIL8,
+      GL_RENDERBUFFER, GL_DEPTH_COMPONENT32,
       SIM_NDS_SCREEN_WIDTH * mInternalResolution,
-      SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution);
+      SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
   
   glBindTexture(GL_TEXTURE_2D, mG3PostProcessRenderTexture);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
                SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution,
                0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+
+  glBindTexture(GL_TEXTURE_2D, mG3PostProcessDepthTexture);
+  glTexImage2D(GL_TEXTURE_2D, 0,  GL_DEPTH_COMPONENT32,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
+               0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);
 }
 void OpenGlGraphicsBackend::DrawScreenQuad() {
 #ifdef SDK_TRACY_ENABLE
@@ -642,18 +663,10 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
         GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "u_polygonMode");
         glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
 
-        // Fog uniforms
-        GLint useFogLoc = glGetUniformLocation(mG3ShaderProgram, "u_useFog");
-        glProgramUniform1i(mG3ShaderProgram, useFogLoc , drawCall->GetFogEnabled());
-        if(drawCall->GetFogEnabled()) {
-            GLint fogColorLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogColor");
-            float * fogColor = drawCall->GetFogColor();
-            glProgramUniform4f(mG3ShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
-            GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDepthBoundary");
-            glProgramUniform1fv(mG3ShaderProgram, fogDepthBoundaryLoc, 32, drawCall->GetFogDepthTable());
 
-            GLint fogDensityLoc = glGetUniformLocation(mG3ShaderProgram, "u_fogDensity");
-            glProgramUniform1fv(mG3ShaderProgram, fogDensityLoc, 32, drawCall->GetFogDensityTable());
+        if(drawCall->GetFogEnabled()) {
+            //TODO: do the stencil stuff to track fog enabled/disabled
+
         }
 
         glDrawArrays(GL_TRIANGLES, 0, vertsCount);
@@ -689,9 +702,37 @@ void OpenGlGraphicsBackend::SetCull(GXCull cull) {
 }
 
 void OpenGlGraphicsBackend::DrawG3PostProcess() {
+  // Copy depth to texture
+  glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mG3PostProcessDepthFrameBuffer);
+
+  glBindFramebuffer(GL_READ_FRAMEBUFFER, mG3FrameBuffer);
+  
+  glBlitFramebuffer(
+    0, 0,
+    SIM_NDS_SCREEN_WIDTH * mInternalResolution, SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
+    0, 0,
+    SIM_NDS_SCREEN_WIDTH * mInternalResolution, SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
+    GL_DEPTH_BUFFER_BIT,
+    GL_NEAREST
+  );
+
   glBindFramebuffer(GL_FRAMEBUFFER, mG3PostProcessFrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
   glUseProgram(mG3PostProcessShaderProgram);
+
+  // Fog uniforms
+  auto& g3State = SIM::G3::GetGlobalState();
+  GLint useFogLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_useFog");
+  glProgramUniform1i(mG3PostProcessShaderProgram, useFogLoc , (s_reg_G3X_DISP3DCNT >> 7) & 1);
+
+  GLint fogColorLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogColor");
+  float * fogColor = g3State.GetFogColor();
+  glProgramUniform4f(mG3PostProcessShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
+  GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogDepthBoundary");
+  glProgramUniform1fv(mG3PostProcessShaderProgram, fogDepthBoundaryLoc, 32, g3State.GetFogDepthTable());
+
+  GLint fogDensityLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogDensity");
+  glProgramUniform1fv(mG3PostProcessShaderProgram, fogDensityLoc, 32, g3State.GetFogDensityTable());
 
   glViewport(0, 0,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
@@ -700,8 +741,23 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
   glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
   glClear(GL_COLOR_BUFFER_BIT);
 
+  // Setup post process Viewport
+  if (s_reg_GX_POWCNT >> 15) {
+    glViewport(0, SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
+  } else {
+    glViewport(0, 0,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * mInternalResolution);
+  }
+
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, mG3PostProcessDepthTexture);
+  GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_depthTexture");
+  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 1);
 
   const SimpleVertex FullScreenQuad[] = {
     {-1.0f, -1.0f, 1.0f, 0.0f, 0.0f},

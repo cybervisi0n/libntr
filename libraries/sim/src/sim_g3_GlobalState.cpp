@@ -272,7 +272,6 @@ void GlobalState::FlushDrawCall() {
 
     // Process fog
     bool useFog = getbit(s_reg_G3X_DISP3DCNT, 7) != 0;
-    mCurrentDrawCall->SetFogEnabled(useFog);
     if(useFog) {
 		// Fog color
 		u32 fogRed = s_reg_G3X_FOG_COLOR & 0b11111;
@@ -283,7 +282,7 @@ void GlobalState::FlushDrawCall() {
 		float fogGreenF = (float)fogGreen / 32.0f;
 		float fogBlueF = (float)fogBlue / 32.0f;
 		float fogAlphaF = (float)fogAlpha / 32.0f;
-        mCurrentDrawCall->SetFogColor(fogRedF, fogGreenF, fogBlueF, fogAlphaF);
+        SetFogColor(fogRedF, fogGreenF, fogBlueF, fogAlphaF);
 
 		u32 fogShift = (s_reg_G3X_DISP3DCNT >> 8) & 0b1111;
 		u32 fogStep = 0x400 >> fogShift;
@@ -299,8 +298,8 @@ void GlobalState::FlushDrawCall() {
 			fogDensity[i] = (float)fogTablePtr[i] / 127.0f;
 		}
 
-        mCurrentDrawCall->SetFogDepthTable(fogDepthBoundary);
-        mCurrentDrawCall->SetFogDensityTable(fogDensity);
+        SetFogDepthTable(fogDepthBoundary);
+        SetFogDensityTable(fogDensity);
     }
 
 
@@ -313,6 +312,14 @@ void GlobalState::FlushDrawCall() {
 
     SIM::GetGraphicsBackendManager().GetBackend()->ProcessG3DrawCall(mCurrentDrawCall);
     mCurrentDrawCall->ClearVerts();
+}
+
+void GlobalState::SetFogDepthTable(float * depthTable) {
+    memcpy(mFogDepthTable, depthTable, 32 * sizeof(float));
+}
+
+void GlobalState::SetFogDensityTable(float * densityTable) {
+    memcpy(mFogDensityTable, densityTable, 32 * sizeof(float));
 }
 
 void GlobalState::DrawTransparentItems() {

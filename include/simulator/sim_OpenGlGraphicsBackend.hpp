@@ -79,6 +79,7 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   // FBOs
   unsigned int mG3FrameBuffer = 0;
   unsigned int mG3PostProcessFrameBuffer = 0;
+  unsigned int mG3PostProcessDepthFrameBuffer = 0;
   unsigned int mG2FrameBuffer = 0;
 
   // RBOs
@@ -89,6 +90,7 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   unsigned int mObjTextures[5] = {0};
   unsigned int mG2Texture = 0; // Might not need
   unsigned int mG3RenderTexture = 0;
+  unsigned int mG3PostProcessDepthTexture = 0;
   unsigned int mG3PostProcessRenderTexture = 0;
   unsigned int mDummyScreenTexture = 0;
   unsigned int mObjWindowTexture = 0;
