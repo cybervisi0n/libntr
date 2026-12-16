@@ -90,6 +90,7 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   unsigned int mObjTextures[5] = {0};
   unsigned int mG2Texture = 0; // Might not need
   unsigned int mG3RenderTexture = 0;
+  unsigned int mG3AttrTexture = 0;
   unsigned int mG3PostProcessDepthTexture = 0;
   unsigned int mG3PostProcessRenderTexture = 0;
   unsigned int mDummyScreenTexture = 0;

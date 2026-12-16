@@ -614,12 +614,14 @@ void PolygonAttrCommand(u32 data)
     u8 cullMode = (data & 0b11000000) >> 6;
     u8 depthTest = (data & 0b100000000000000) >> 14;
     u8 useFog = (data & 0b1000000000000000) >> 15;
+    u8 polygonId = (data & 0b111111000000000000000000000000) >> 24;
 
     if(cullMode != attr.cullMode 
     || polygonMode != attr.polygonMode 
     || alpha != attr.alphaInt 
     || depthTest != attr.depthTest 
-    || useFog != attr.fogEnable)
+    || useFog != attr.fogEnable
+    || polygonId != attr.polygonId)
     {
         // Flush the vertex buffer
         g3State.FlushDrawCall();
@@ -640,6 +642,7 @@ void PolygonAttrCommand(u32 data)
     attr.alphaInt = alpha;
     attr.depthTest = depthTest;
     attr.fogEnable = useFog;
+    attr.polygonId = polygonId;
 
     if(alpha == 31){
         attr.alpha = 1.0f;

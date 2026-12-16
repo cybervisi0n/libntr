@@ -172,14 +172,22 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
   glGenFramebuffers(1, &mG3FrameBuffer);
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
   glGenTextures(1, &mG3RenderTexture);
+  glGenTextures(1, &mG3AttrTexture);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  glBindTexture(GL_TEXTURE_2D, mG3AttrTexture);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                          mG3RenderTexture, 0);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D,
+                         mG3AttrTexture, 0);
   glGenRenderbuffers(1, &mG3RenderBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
   SetInternalResolution(simConfig->internalResolutionScale);
@@ -396,6 +404,8 @@ void OpenGlGraphicsBackend::DrawTouchCursor(int x, int y) {
 void OpenGlGraphicsBackend::Activate2D() {
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
+  GLenum fbAssign = GL_COLOR_ATTACHMENT0;
+  glDrawBuffers(1, &fbAssign);
   DrawG3PostProcess();
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
@@ -406,6 +416,11 @@ void OpenGlGraphicsBackend::Activate2D() {
 void OpenGlGraphicsBackend::Activate3D() {
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
+
+  // TODO: clear the 3d framebuffer based on the CLEAR_COLOR register (see gbatek)
+
+  GLenum fbAssign[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+  glDrawBuffers(2, fbAssign);
 
 
   glViewport(0, 0,
@@ -543,6 +558,12 @@ void OpenGlGraphicsBackend::SetInternalResolution(int internalRes) {
                SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
                0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 
+  glBindTexture(GL_TEXTURE_2D, mG3AttrTexture);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8,
+               SIM_NDS_SCREEN_WIDTH * mInternalResolution,
+               SIM_NDS_SCREEN_HEIGHT * mInternalResolution,
+               0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
   glRenderbufferStorage(
       GL_RENDERBUFFER, GL_DEPTH_COMPONENT32,
@@ -622,9 +643,13 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
             mG3VertexBufferCount = vertsCount;
         }
 
+        // Polygon attributes
+        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_polygonId") , drawCall->GetPolygonAttr().polygonId);
+        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_fogEnable") , drawCall->GetPolygonAttr().fogEnable);
+
         // Handle texture
         if(drawCall->GetTexture() == nullptr) {
-            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "useTexture") , 0);	
+            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_useTexture") , 0);	
         } else {
             drawCall->GetTexture()->Activate();
 
@@ -734,6 +759,11 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
   GLint fogDensityLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogDensity");
   glProgramUniform1fv(mG3PostProcessShaderProgram, fogDensityLoc, 32, g3State.GetFogDensityTable());
 
+  // Check if the backplane has fog enabled
+  u8 backplaneFog = (s_reg_G3X_CLEAR_COLOR >> 15) & 1;
+  GLint backplaneFogLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_backPlaneFog");
+  glProgramUniform1i(mG3PostProcessShaderProgram, backplaneFogLoc , backplaneFog);
+
   glViewport(0, 0,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
                SIM_NDS_SCREEN_HEIGHT * 2 * mInternalResolution);
@@ -756,8 +786,12 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
   glBindTexture(GL_TEXTURE_2D, mG3RenderTexture);
   glActiveTexture(GL_TEXTURE1);
   glBindTexture(GL_TEXTURE_2D, mG3PostProcessDepthTexture);
+  glActiveTexture(GL_TEXTURE2);
+  glBindTexture(GL_TEXTURE_2D, mG3AttrTexture);
   GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_depthTexture");
   glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 1);
+  texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_attrTexture");
+  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 2);
 
   const SimpleVertex FullScreenQuad[] = {
     {-1.0f, -1.0f, 1.0f, 0.0f, 0.0f},
