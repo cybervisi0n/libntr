@@ -745,7 +745,7 @@ void *SIM_Render(void *arg) {
 #endif
 
     s_numG3CommandsThisFrame = 0;
-    gfxBackend->Clear();
+    gfxBackend->Clear(0, 0, 0, 0);
     auto polygonAttr = SIM::G3::GetGlobalState().GetCurrentDrawCall()->GetPolygonAttr();
     polygonAttr.alpha = 1.0f;
     SIM::G3::GetGlobalState().GetCurrentDrawCall()->SetPolygonAttr(polygonAttr);
@@ -773,7 +773,12 @@ void SIM_PreRenderVBlank() { SDL_SemPost(vcountVblankSemaphore); }
 
 void SIM_PostRenderVBlank() {
   if (G3SIM_SwapBuffersCalledThisFrame()) {
-    SIM::GetGraphicsBackendManager().GetBackend()->Clear();
+    // Get the color and alpha from reg_G3X_CLEAR_COLOR
+    u8 r = (((u32)(s_reg_G3X_CLEAR_COLOR & 0x1f) * 0xFF) / 0x1F);
+    u8 g = (((u32)((s_reg_G3X_CLEAR_COLOR >> 5) & 0x1f) * 0xFF) / 0x1F);
+    u8 b = (((u32)((s_reg_G3X_CLEAR_COLOR >> 10) & 0x1f) * 0xFF) / 0x1F);
+    u8 a = (((u32)((s_reg_G3X_CLEAR_COLOR >> 16) & 0x1f) * 0xFF) / 0x1F);
+    SIM::GetGraphicsBackendManager().GetBackend()->Clear(r, g, b, a);
     G3SIM_ResetSwapBuffersCall();
   }
   // Reset Vcount

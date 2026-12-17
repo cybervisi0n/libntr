@@ -278,10 +278,10 @@ void GlobalState::FlushDrawCall() {
 		u32 fogGreen = (s_reg_G3X_FOG_COLOR >> 5) & 0b11111;
 		u32 fogBlue = (s_reg_G3X_FOG_COLOR >> 10) & 0b11111;
 		u32 fogAlpha = (s_reg_G3X_FOG_COLOR >> 16) & 0b11111;
-		float fogRedF = (float)fogRed / 32.0f;
-		float fogGreenF = (float)fogGreen / 32.0f;
-		float fogBlueF = (float)fogBlue / 32.0f;
-		float fogAlphaF = (float)fogAlpha / 32.0f;
+		float fogRedF = (float)fogRed / 31.0f;
+		float fogGreenF = (float)fogGreen / 31.0f;
+		float fogBlueF = (float)fogBlue / 31.0f;
+		float fogAlphaF = (float)fogAlpha / 31.0f;
         SetFogColor(fogRedF, fogGreenF, fogBlueF, fogAlphaF);
 
 		u32 fogShift = (s_reg_G3X_DISP3DCNT >> 8) & 0b1111;

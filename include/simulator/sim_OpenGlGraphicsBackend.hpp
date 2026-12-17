@@ -12,7 +12,7 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   const char * GetName() override;
 
   void SwapBuffers() override;
-  void Clear() override;
+  void Clear(u8 r, u8 g, u8 b, u8 a) override;
 
   void InitTouchCursor() override;
   void DrawTouchCursor(int x, int y) override;

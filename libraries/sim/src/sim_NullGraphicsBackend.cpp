@@ -22,7 +22,7 @@ void NullGraphicsBackend::SwapBuffers() {
 
 }
 
-void NullGraphicsBackend::Clear() {
+void NullGraphicsBackend::Clear(u8 r, u8 g, u8 b, u8 a) {
   
 }
 

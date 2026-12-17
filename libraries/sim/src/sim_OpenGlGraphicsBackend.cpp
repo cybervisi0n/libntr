@@ -307,8 +307,8 @@ void OpenGlGraphicsBackend::SwapBuffers() {
   SDL_GL_SwapWindow(SIM_GetSDLWindow());
 }
 
-void OpenGlGraphicsBackend::Clear() {
-  glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+void OpenGlGraphicsBackend::Clear(u8 r, u8 g, u8 b, u8 a) {
+  glClearColor((float)r / 255.0f, (float)g / 255.0f, (float)b / 255.0f, (float)a / 255.0f);
   glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 }
 
@@ -416,8 +416,6 @@ void OpenGlGraphicsBackend::Activate2D() {
 void OpenGlGraphicsBackend::Activate3D() {
   glBindFramebuffer(GL_FRAMEBUFFER, mG3FrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, mG3RenderBuffer);
-
-  // TODO: clear the 3d framebuffer based on the CLEAR_COLOR register (see gbatek)
 
   GLenum fbAssign[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
   glDrawBuffers(2, fbAssign);
@@ -688,12 +686,6 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
         GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "u_polygonMode");
         glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
 
-
-        if(drawCall->GetFogEnabled()) {
-            //TODO: do the stencil stuff to track fog enabled/disabled
-
-        }
-
         glDrawArrays(GL_TRIANGLES, 0, vertsCount);
     }
 }
@@ -727,6 +719,7 @@ void OpenGlGraphicsBackend::SetCull(GXCull cull) {
 }
 
 void OpenGlGraphicsBackend::DrawG3PostProcess() {
+  glDisable(GL_BLEND);
   // Copy depth to texture
   glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mG3PostProcessDepthFrameBuffer);
 
@@ -808,6 +801,7 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
   glBufferData(GL_ARRAY_BUFFER, sizeof(SimpleVertex) * 6, FullScreenQuad, GL_STATIC_DRAW);
 
   glDrawArrays(GL_TRIANGLES, 0, 6);
+  glEnable(GL_BLEND);
 }
 
 }

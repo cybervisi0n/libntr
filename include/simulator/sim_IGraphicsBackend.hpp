@@ -20,7 +20,7 @@ class IGraphicsBackend {
   virtual void SwapBuffers() = 0;
 
   // Clear the display
-  virtual void Clear() = 0;
+  virtual void Clear(u8 r, u8 g, u8 b, u8 a) = 0;
 
   // Initialize the Touch Cursor
   virtual void InitTouchCursor() = 0;

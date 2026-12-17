@@ -83,12 +83,14 @@ void main()
                     color.g = min(1.0, ( (texture(bgTexture[bgNum], fragTexCoord).g *alphaA) + color.g * alphaB) );
                     color.b = min(1.0, ( (texture(bgTexture[bgNum], fragTexCoord).b *alphaA) + color.b * alphaB) );
                     color.a = 1.0;
+                    currentBgDrawn = bgNum;
                 } else if((currentBgDrawn == 5) && (((bldcnt >> (8+currentBgDrawn)) & 1) == 1)) {
                     // Alpha blending where the backdrop is the target
                     color.r = min(1.0, ((texture(bgTexture[bgNum], fragTexCoord).r *alphaA) + backdropColor.r * alphaB));
                     color.g = min(1.0, ((texture(bgTexture[bgNum], fragTexCoord).g *alphaA) + backdropColor.g * alphaB));
                     color.b = min(1.0, ((texture(bgTexture[bgNum], fragTexCoord).b *alphaA) + backdropColor.b * alphaB));
                     color.a = 1.0;
+                    currentBgDrawn = bgNum;
                 } else {
                     color = texture(bgTexture[bgNum], fragTexCoord);
                     currentBgDrawn = bgNum;
