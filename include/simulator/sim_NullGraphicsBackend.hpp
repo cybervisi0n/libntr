@@ -20,6 +20,8 @@ class NullGraphicsBackend : public IGraphicsBackend {
   void SwapBuffers() override;
   void Clear(u8 r, u8 g, u8 b, u8 a) override;
 
+  void SetDepthWriteEnabled(bool enabled) override;
+
   void InitTouchCursor() override;
   void DrawTouchCursor(int x, int y) override;
 

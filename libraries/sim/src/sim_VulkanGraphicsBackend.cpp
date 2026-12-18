@@ -26,6 +26,10 @@ void VulkanGraphicsBackend::Clear(u8 r, u8 g, u8 b, u8 a) {
   
 }
 
+void VulkanGraphicsBackend::SetDepthWriteEnabled(bool enabled) {
+  
+}
+
 void VulkanGraphicsBackend::InitTouchCursor() {
 
 }

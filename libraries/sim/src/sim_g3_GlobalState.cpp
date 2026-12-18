@@ -199,6 +199,8 @@ void GlobalState::FlushDrawCall() {
 
     mDrawCallCountThisFrame++;
 
+    SIM::GetGraphicsBackendManager().GetBackend()->SetCull(static_cast<GXCull>(mCurrentDrawCall->GetPolygonAttr().cullMode));
+
     u8 * texBuf = nullptr;
 	std::shared_ptr<ITexture> texture = nullptr;
     auto texImageParam = mCurrentDrawCall->GetTexImageParam();
@@ -323,9 +325,12 @@ void GlobalState::SetFogDensityTable(float * densityTable) {
 }
 
 void GlobalState::DrawTransparentItems() {
+    auto gfxBackend = SIM::GetGraphicsBackendManager().GetBackend();
+    gfxBackend->SetDepthWriteEnabled(false);
     for(auto drawCall : mTransparentDrawCalls) {
-        SIM::GetGraphicsBackendManager().GetBackend()->ProcessG3DrawCall(drawCall);
+        gfxBackend->ProcessG3DrawCall(drawCall);
     }
+    gfxBackend->SetDepthWriteEnabled(true);
 
     mTransparentDrawCalls.clear();
 }

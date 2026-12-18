@@ -650,8 +650,6 @@ void PolygonAttrCommand(u32 data)
         attr.alpha = (float)alpha / 31.0f;
     }
 
-    SIM::GetGraphicsBackendManager().GetBackend()->SetCull(static_cast<GXCull>(cullMode));
-
     drawCall->SetPolygonAttr(attr);
     return;
 }

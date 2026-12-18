@@ -26,6 +26,10 @@ void NullGraphicsBackend::Clear(u8 r, u8 g, u8 b, u8 a) {
   
 }
 
+void NullGraphicsBackend::SetDepthWriteEnabled(bool enabled) {
+  
+}
+
 void NullGraphicsBackend::InitTouchCursor() {
 
 }

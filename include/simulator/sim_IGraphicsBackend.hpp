@@ -22,6 +22,9 @@ class IGraphicsBackend {
   // Clear the display
   virtual void Clear(u8 r, u8 g, u8 b, u8 a) = 0;
 
+  // Set Depth write enabled/disabled
+  virtual void SetDepthWriteEnabled(bool enabled) = 0;
+
   // Initialize the Touch Cursor
   virtual void InitTouchCursor() = 0;
   

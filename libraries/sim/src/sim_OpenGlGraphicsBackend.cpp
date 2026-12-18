@@ -312,6 +312,10 @@ void OpenGlGraphicsBackend::Clear(u8 r, u8 g, u8 b, u8 a) {
   glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 }
 
+void OpenGlGraphicsBackend::SetDepthWriteEnabled(bool enabled) {
+  glDepthMask(enabled ? GL_TRUE : GL_FALSE);
+}
+
 void OpenGlGraphicsBackend::InitTouchCursor() {
   glGenVertexArrays(1, &mTouchCursorVertexArray);
   glBindVertexArray(mTouchCursorVertexArray);
