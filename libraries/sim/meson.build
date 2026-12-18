@@ -28,6 +28,7 @@ if(build_target == 'linux' or build_target == 'win64' or build_target == 'nx')
     libsim_dependencies += enet_dep
 endif
 
+
 # PS4 external libraries
 if(build_target == 'orbis')
     #orbis_libs = declare_dependency(
@@ -146,6 +147,21 @@ else
     libsim_args += [
         '-DSIM_IMGUI_FILE_DIALOG_SUPPORT=0',
         '-DIMGUI_IMPL_OPENGL_LOADER_CUSTOM'
+    ]
+endif
+
+# libbacktrace
+if(build_target == 'win64' or build_target == 'linux')
+    libsim_dependencies += declare_dependency(
+        dependencies: meson.get_compiler('c').find_library('backtrace')
+    )
+
+    libsim_args += [
+        '-DSIM_LIBBACKTRACE_SUPPORT=1'
+    ]
+else
+    libsim_args += [
+        '-DSIM_LIBBACKTRACE_SUPPORT=0'
     ]
 endif
 

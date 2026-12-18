@@ -14,6 +14,7 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_g3_GlobalState.hpp>
 #include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim_Input.hpp>
+#include <simulator/sim_CrashHandler.hpp>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -837,6 +838,9 @@ int main(int argc, char *argv[]) {
 
   // Start up debug system
   SIM_Dbg_Init();
+
+  // Initialize crash handler
+  SIM::InitCrashHandler();
 
   memset(s_HW_MAIN_MEM_SYSTEM, 0, sizeof(s_HW_MAIN_MEM_SYSTEM));
 
