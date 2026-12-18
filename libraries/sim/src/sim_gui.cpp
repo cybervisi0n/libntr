@@ -63,9 +63,11 @@ void Init(SDL_Window * window, SDL_GLContext context) {
 
 static void MainMenuTab(const char * title, void (*appFunc)(void)) {
     if(ImGui::BeginTabItem(title)) {
+        ImGui::BeginChild("mainContent");
         if(appFunc) {
             appFunc();
         }
+        ImGui::EndChild();
         ImGui::EndTabItem();
     }
 }
