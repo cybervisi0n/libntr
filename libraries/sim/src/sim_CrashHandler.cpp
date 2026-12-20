@@ -65,7 +65,9 @@ static void ShowErrorMessage() {
     std::string errorMessageString = "";
 
     errorMessageString += std::string(SIM_GetExeName()) + " has crashed.\n";
+#if SIM_LIBBACKTRACE_SUPPORT
     errorMessageString += std::string("A crash log was saved to 'crash_report.txt'.");
+#endif
 
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Error", errorMessageString.c_str(), NULL);
 }

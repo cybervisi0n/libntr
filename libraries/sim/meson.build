@@ -151,7 +151,7 @@ else
 endif
 
 # libbacktrace
-if(build_target == 'win64' or build_target == 'linux')
+if(get_option('sim_libbacktrace_support') == true)
     libsim_dependencies += declare_dependency(
         dependencies: meson.get_compiler('c').find_library('backtrace')
     )
