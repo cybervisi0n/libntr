@@ -5,7 +5,13 @@ import os
 import subprocess
 
 def get_git_revision_short_hash() -> str:
-    return subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode('ascii').strip()
+    try:
+        return subprocess.check_output(
+            ['git', 'rev-parse', '--short', 'HEAD'],
+            stderr=subprocess.DEVNULL
+        ).decode('ascii').strip()
+    except subprocess.CalledProcessError:
+        return "???"
 
 def generate_header(libntr_dir, project_dir):
     currentDir = os.getcwd()
