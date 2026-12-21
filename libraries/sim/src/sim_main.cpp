@@ -15,6 +15,7 @@ extern "C" int NitroSpMain(void *arg);
 #include <simulator/sim_GraphicsBackendManager.hpp>
 #include <simulator/sim_Input.hpp>
 #include <simulator/sim_CrashHandler.hpp>
+#include <simulator/sim_fs_LayeredFsManager.hpp>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -833,9 +834,6 @@ int main(int argc, char *argv[]) {
 
   sExeName = argv[0];
 
-  // TODO: This broke the linux AppImage build
-  //chdir(SDL_GetBasePath());
-
   // Start up debug system
   SIM_Dbg_Init();
 
@@ -911,12 +909,12 @@ int main(int argc, char *argv[]) {
 #endif
 
   SIM::G3::GetGlobalState().Init();
-
   SIM::GetCtrdg().Init();
-
   SIM_RenderInit(NULL);
-
   SIM::GetTouchCursor().Init();
+#if (!defined(SDK_BUILD_PROSPERO) && !defined(SDK_BUILD_ORBIS))
+  SIM::FS::GetLayeredFsManager().Init();
+#endif
 
 // Init Sockets (only needed on windows)
 #ifdef SDK_BUILD_WIN64

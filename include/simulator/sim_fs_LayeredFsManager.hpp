@@ -1,0 +1,35 @@
+#ifndef LIBNTR_SIM_FS_LAYEREDFS_MANAGER_HPP
+#define LIBNTR_SIM_FS_LAYEREDFS_MANAGER_HPP
+
+#include "simulator/sim_fs_LayeredFsMod.hpp"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace SIM::FS {
+
+class LayeredFsManager {
+ public:
+  LayeredFsManager();
+  ~LayeredFsManager() = default;
+
+  void Init();
+
+  // Returns the path in the first enabled layeredfs mod if it exists, otherwise returns an empty string
+  std::string GetLayeredFsPath(const std::string& path);
+
+ private:
+  void WriteCsvFile();
+ 
+  std::vector<std::shared_ptr<LayeredFsMod>> mMods = {};
+  
+};
+
+
+LayeredFsManager& GetLayeredFsManager();
+
+}
+
+
+#endif

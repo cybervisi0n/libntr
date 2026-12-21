@@ -21,6 +21,7 @@
 #include <string.h>
 #include <SDL2/SDL.h>
 #include <simulator/sim_RomExtractor.h>
+#include <simulator/sim_fs.h>
 #endif
 
 #ifdef SDK_BUILD_PROSPERO
@@ -530,18 +531,7 @@ BOOL FS_OpenFile (FSFile *p_file, const char *path)
   path = ps5Path;
   #endif
 
-	p_file->pcFilePtr = fopen(path, "rb");
-	if(p_file->pcFilePtr == NULL) {
-		// Try opening with lowercase path
-		char * lowercasePath = malloc(sizeof(char) * strlen(path) + 1);
-		memset(lowercasePath, 0, sizeof(char) * strlen(path) + 1);
-		strcpy(lowercasePath, path);
-		for(int i=0; i < strlen(path); i++) {
-			lowercasePath[i] = tolower(path[i]);
-		}
-		p_file->pcFilePtr = fopen(lowercasePath, "rb");
-		free(lowercasePath);
-	}
+  SIM_FS_OpenFile(p_file, path);
 	if( p_file->pcFilePtr != NULL )
 	{
 		p_file->stat |= FS_FILE_STATUS_IS_FILE;
