@@ -5,8 +5,8 @@
 #include <nitro/misc.h>
 #include <nitro/types.h>
 #include <nitro/mi.h>
-#endif
 #include <nitro/card.h>
+#endif
 #include <nitro/fs/archive.h>
 
 #ifdef SDK_PORT
@@ -385,7 +385,10 @@ BOOL FS_CreateFileFromMemory(FSFile * p_file, void * buf, u32 size);
 
 static inline void FS_CreateReadServerThread (u32 priority)
 {
+	#if SDK_VERSION_MAJOR == 4
+	// TODO: figure out why this is failing on TWL
 	(void)CARD_SetThreadPriority(priority);
+	#endif
 }
 
 #ifdef __cplusplus
