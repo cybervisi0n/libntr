@@ -7,7 +7,7 @@
 
 namespace SIM::G3 {
 
-void HandleCommandMessage(draw_msg_t *msg);
+void HandleCommandMessage(SIM_G3_IRMsg_t *msg);
 
 }
 

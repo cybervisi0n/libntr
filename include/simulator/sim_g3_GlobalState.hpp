@@ -49,6 +49,13 @@ class GlobalState {
   GlobalState();
   ~GlobalState();
 
+  // Singleton class
+  // Disallow copy, move, assignment
+  GlobalState(GlobalState const&) = delete;
+  GlobalState(GlobalState&&) = delete;
+  GlobalState& operator=(GlobalState&&) = delete;
+  GlobalState& operator=(const GlobalState&) = delete;
+
   void Init();
 
   void NewFrame();

@@ -1,5 +1,6 @@
 #include "simulator/sim_fs_LayeredFsManager.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -55,6 +56,11 @@ void LayeredFsManager::Init() {
 
             if(row.size() >= 2) {
                 modCsvMap[row[0]] = (row[1] == "1");
+
+                auto mod = std::make_shared<LayeredFsMod>();
+                mod->SetFolderName(row[0]);
+                mod->SetEnabled(row[1] == "1");
+                mMods.push_back(std::move(mod));
             }
         }
 
@@ -63,21 +69,30 @@ void LayeredFsManager::Init() {
 
     for(const auto& entry : stdfs::directory_iterator(layeredFsPath)) {
         if(entry.is_directory()) {
-            auto mod = std::make_shared<LayeredFsMod>();
             auto modName = entry.path().filename().string();
-            mod->SetFolderName(modName);
 
-            if(modCsvMap.contains(modName)) {
-                mod->SetEnabled(modCsvMap[modName]);
-            } else {
+            if(!modCsvMap.contains(modName)) {
+                auto mod = std::make_shared<LayeredFsMod>();
+                mod->SetFolderName(modName);
                 mod->SetEnabled(true);
+                mMods.push_back(std::move(mod));
             }
-
-            mMods.push_back(std::move(mod));
         }
     }
 
     WriteCsvFile();
+}
+
+size_t LayeredFsManager::GetEnabledModCount() {
+    size_t count = 0;
+
+    for(auto mod : mMods) {
+        if(mod->GetEnabled()) {
+            count++;
+        }
+    }
+
+    return count;
 }
 
 std::string LayeredFsManager::GetLayeredFsPath(const std::string& path) {
@@ -103,6 +118,26 @@ void LayeredFsManager::WriteCsvFile() {
     }
 }
 
+std::shared_ptr<LayeredFsMod> LayeredFsManager::GetMod(size_t idx) {
+    if(idx < mMods.size()) {
+        return mMods[idx];
+    }
+
+    return nullptr;
+}
+
+void LayeredFsManager::SwapModOrder(size_t idx0, size_t idx1) {
+    if(idx0 >= mMods.size() || idx1 >= mMods.size()) {
+        return;
+    }
+
+    std::swap(mMods[idx0], mMods[idx1]);
+    WriteCsvFile();
+}
+
+void LayeredFsManager::Refresh() {
+    WriteCsvFile();
+}
 
 
 static LayeredFsManager sLayeredFsManager;

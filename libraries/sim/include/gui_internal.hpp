@@ -4,6 +4,7 @@
 namespace SIM::GUI {
 // Main menu tabs (optimized for use of a gamepad)
 void AppConfigMain();
+void AppModsMain();
 void AppNetMain();
 void AppPadMain();
 void AppDebugMain();

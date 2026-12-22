@@ -24,7 +24,7 @@
 #include "tracy/TracyC.h"
 #endif
 
-static void CommonDebugCommandHandling(draw_command_type_t aCommand);
+static void CommonDebugCommandHandling(SIM_G3_IROpcode_t aCommand);
 
 
 void ClipSegment(fx32* outbuf, fx32* vin, fx32* vout, int comp, s32 plane)

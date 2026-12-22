@@ -53,7 +53,7 @@ typedef enum {
 	DRAW_CMD_G3_DUMMY,
 	DRAW_CMD_G3_CMD_LIST,
 	DRAW_CMD_CNT
-} draw_command_type_t;
+} SIM_G3_IROpcode_t;
 
 struct xyz_s {
 	s16 x;
@@ -97,7 +97,7 @@ typedef struct specEmi_s specEmi_s_t;
 typedef struct polygonAttr_s polygonAttr_s_t;
 typedef struct boxtest_s boxtest_s_t;
 
-union draw_msg_data {
+union SIM_G3_IRMsg_data {
 	u8 numU8;
 	s16 numS16;
 	u16 numU16;
@@ -118,20 +118,20 @@ union draw_msg_data {
 	fx32 scale[3];
 	void * ptr;
 };
-typedef union draw_msg_data draw_msg_data_t;
+typedef union SIM_G3_IRMsg_data SIM_G3_IRMsg_data_t;
 
-struct draw_msg {
-	draw_command_type_t type;
-	draw_msg_data_t data;
+struct SIM_G3_IRMsg {
+	SIM_G3_IROpcode_t type;
+	SIM_G3_IRMsg_data_t data;
 	u32 size;
 };
-typedef struct draw_msg draw_msg_t;
+typedef struct SIM_G3_IRMsg SIM_G3_IRMsg_t;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void SIM_HandleG3Command(draw_msg_t * msg);
+void SIM_HandleG3Command(SIM_G3_IRMsg_t * msg);
 
 #ifdef __cplusplus
 }

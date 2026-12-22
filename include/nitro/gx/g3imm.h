@@ -74,7 +74,7 @@ static void G3_VectorTest(fx16 x, fx16 y, fx16 z);
 static inline void G3_Direct0 (int op)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_DIRECT0;
     msg.data.numU32 = op;
@@ -87,7 +87,7 @@ static inline void G3_Direct0 (int op)
 static inline void G3_Direct1 (int op, u32 param0)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_DIRECT1;
     msg.data.numsU64[0] = op;
@@ -115,7 +115,7 @@ static inline void G3_MtxMode (GXMtxMode mode)
 {
 	GX_MTXMODE_ASSERT(mode);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_MTXMODE;
     msg.data.numU8 = mode;
@@ -128,7 +128,7 @@ static inline void G3_MtxMode (GXMtxMode mode)
 static inline void G3_PushMtx ()
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_PUSHMTX;
     SIM_HandleG3Command( &msg );
@@ -141,7 +141,7 @@ static inline void G3_PopMtx (int num)
 {
 	GX_MTX_POP_NUM_ASSERT(num);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_POPMTX;
     msg.data.numU8 = num;
@@ -155,7 +155,7 @@ static inline void G3_StoreMtx (int num)
 {
 	GX_MTX_STORE_NUM_ASSERT(num);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_STOREMTX;
@@ -171,7 +171,7 @@ static inline void G3_RestoreMtx (int num)
 {
 	GX_MTX_RESTORE_NUM_ASSERT(num);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_RESTOREMTX;
@@ -186,7 +186,7 @@ static inline void G3_RestoreMtx (int num)
 static inline void G3_Identity ()
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_IDENTITY;
@@ -200,7 +200,7 @@ static inline void G3_Identity ()
 static inline void G3_Scale (fx32 x, fx32 y, fx32 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_SCALE;
@@ -219,7 +219,7 @@ static inline void G3_Scale (fx32 x, fx32 y, fx32 z)
 static inline void G3_Translate (fx32 x, fx32 y, fx32 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_TRANSLATE;
@@ -239,7 +239,7 @@ static inline void G3_Color (GXRgb rgb)
 {
 	GXRGB_ASSERT(rgb);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_COLOR;
@@ -267,7 +267,7 @@ static inline void G3_TexCoord (fx32 s, fx32 t)
 	SDK_MINMAX_ASSERT(t, -2048 * FX32_ONE, 2048 * FX32_ONE - 1);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_TEXCOORD;
@@ -283,7 +283,7 @@ static inline void G3_TexCoord (fx32 s, fx32 t)
 static inline void G3_Vtx (fx16 x, fx16 y, fx16 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_VTX16;
@@ -302,7 +302,7 @@ static inline void G3_Vtx (fx16 x, fx16 y, fx16 z)
 static inline void G3_Vtx10 (fx16 x, fx16 y, fx16 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_VTX16;
 	msg.data.xyz.x = x;
@@ -318,7 +318,7 @@ static inline void G3_Vtx10 (fx16 x, fx16 y, fx16 z)
 static inline void G3_VtxXY (fx16 x, fx16 y)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_VTXXY;
@@ -333,7 +333,7 @@ static inline void G3_VtxXY (fx16 x, fx16 y)
 static inline void G3_VtxXZ (fx16 x, fx16 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_VTXXZ;
@@ -348,7 +348,7 @@ static inline void G3_VtxXZ (fx16 x, fx16 z)
 static inline void G3_VtxYZ (fx16 y, fx16 z)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_VTXYZ;
@@ -367,7 +367,7 @@ static inline void G3_VtxDiff (fx16 x, fx16 y, fx16 z)
 	SDK_MINMAX_ASSERT(z, (fx16)0xfe00, (fx16)0x1ff);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_VTXDIFF;
@@ -389,7 +389,7 @@ static inline void G3_PolygonAttr (int light, GXPolygonMode polyMode, GXCull cul
 	GX_POLYGON_ATTR_ALPHA_ASSERT(alpha);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_POLYGONATTR;
@@ -423,7 +423,7 @@ static inline void G3_TexImageParam (GXTexFmt texFmt,
 	GX_TEXIMAGE_PARAM_ADDR_ASSERT(addr);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_TEXIMAGEPARAM;
@@ -442,7 +442,7 @@ static inline void G3_TexPlttBase (u32 addr, GXTexFmt texfmt)
 	GX_TEXPLTTBASEPARAM_ASSERT(param);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_TEXPLTTBASE;
@@ -461,7 +461,7 @@ static inline void G3_MaterialColorDiffAmb (GXRgb diffuse, GXRgb ambient, BOOL I
 	GXRGB_ASSERT(ambient);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_DIFF_AMB;
@@ -480,7 +480,7 @@ static inline void G3_MaterialColorSpecEmi (GXRgb specular, GXRgb emission, BOOL
 	GXRGB_ASSERT(emission);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_SPEC_EMI;
@@ -515,7 +515,7 @@ static inline void G3_Begin (GXBegin primitive)
 {
 	GX_BEGIN_ASSERT(primitive);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_BEGIN;
@@ -539,7 +539,7 @@ static inline void G3_SwapBuffers (GXSortMode am, GXBufferMode zw)
 	GX_BUFFERMODE_ASSERT(zw);
 
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
 
     msg.type = DRAW_CMD_G3_SWAPBUFFERS;

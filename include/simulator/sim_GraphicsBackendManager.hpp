@@ -28,6 +28,13 @@ class GraphicsBackendManager {
   GraphicsBackendManager();
   ~GraphicsBackendManager();
 
+  // Singleton class
+  // Disallow copy, move, assignment
+  GraphicsBackendManager(GraphicsBackendManager const&) = delete;
+  GraphicsBackendManager(GraphicsBackendManager&&) = delete;
+  GraphicsBackendManager& operator=(GraphicsBackendManager&&) = delete;
+  GraphicsBackendManager& operator=(const GraphicsBackendManager&) = delete;
+
   // Create a window with the graphics backend
   SDL_Window * CreateSDLWindow(GraphicsBackendType backendType, const int width, const int height, const std::string& windowTitle);
 

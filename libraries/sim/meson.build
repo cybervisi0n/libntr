@@ -226,7 +226,7 @@ libsim = library('sim',
     include_directories: [nitrosdk_includes, libsim_includes],
     pic: (build_target == 'nx' or build_target == 'ounce'),
     c_args: libsim_args,
-    cpp_args: [libsim_cpp_args],
+    cpp_args: [libsim_cpp_args, '-O2'],
     sources: [libsim_srcs, fx_const_h, git_info_h],
     dependencies: libsim_dependencies,
     native: (build_target == 'linux' or build_target == 'win64')

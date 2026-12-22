@@ -95,6 +95,7 @@ void Main() {
         if(ImGui::BeginTabBar("mainTabBar", ImGuiTabBarFlags_FittingPolicyScroll)) {
             MainMenuTab("Settings", AppConfigMain);
             MainMenuTab("Controls", AppPadMain);
+            MainMenuTab("Mods", AppModsMain);
             MainMenuTab("Multiplayer", AppNetMain);
             MainMenuTab("Debug", AppDebugMain);
             MainMenuTab("App", PrjMain);

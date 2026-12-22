@@ -5,8 +5,8 @@
 #include <nitro/misc.h>
 #include <nitro/types.h>
 #include <nitro/mi.h>
-#include <nitro/card.h>
 #endif
+#include <nitro/card.h>
 #include <nitro/fs/archive.h>
 
 #ifdef SDK_PORT

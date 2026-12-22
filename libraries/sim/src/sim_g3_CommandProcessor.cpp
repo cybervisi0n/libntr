@@ -10,7 +10,7 @@
 
 static xyz_s_t prevXYZ;
 
-static draw_command_type_t DecodeG3Op(u32 op) {
+static SIM_G3_IROpcode_t DecodeG3Op(u32 op) {
   switch (op) {
   case G3OP_NOP:
     return DRAW_CMD_G3_NOP;
@@ -95,9 +95,9 @@ static draw_command_type_t DecodeG3Op(u32 op) {
   }
 }
 
-static void ConvertMsgParams(draw_msg_t *msg) {
-  draw_msg_t tmpMsg;
-  memcpy(&tmpMsg, msg, sizeof(draw_msg_t));
+static void ConvertMsgParams(SIM_G3_IRMsg_t *msg) {
+  SIM_G3_IRMsg_t tmpMsg;
+  memcpy(&tmpMsg, msg, sizeof(SIM_G3_IRMsg_t));
   switch (msg->type) {
   // TODO Commands
   case DRAW_CMD_G3_VIEWPORT:
@@ -213,7 +213,7 @@ static void ConvertMsgParams(draw_msg_t *msg) {
 }
 
 
-static u8 GetNumParamsFromCommandType(draw_command_type_t type) {
+static u8 GetNumParamsFromCommandType(SIM_G3_IROpcode_t type) {
   switch (type) {
   case DRAW_CMD_G3_NOP:
   case DRAW_CMD_G3_END:
@@ -266,7 +266,7 @@ static u8 GetNumParamsFromCommandType(draw_command_type_t type) {
   }
 }
 
-static u8 GetParamSizeFromCommandType(draw_command_type_t type) {
+static u8 GetParamSizeFromCommandType(SIM_G3_IROpcode_t type) {
   switch (type) {
   case DRAW_CMD_G3_NOP:
   case DRAW_CMD_G3_IDENTITY:
@@ -313,7 +313,7 @@ static u8 GetParamSizeFromCommandType(draw_command_type_t type) {
   }
 }
 
-static u8 isParamSigned(draw_command_type_t type) {
+static u8 isParamSigned(SIM_G3_IROpcode_t type) {
   switch (type) {
   case DRAW_CMD_G3_NOP:
   case DRAW_CMD_G3_BEGIN:
@@ -360,7 +360,7 @@ static u8 isParamSigned(draw_command_type_t type) {
 
 namespace SIM::G3 {
 
-void HandleCommandMessage(draw_msg_t *msg) {
+void HandleCommandMessage(SIM_G3_IRMsg_t *msg) {
   u32 temp;
   switch (msg->type) {
   case DRAW_CMD_G3_NOP:
@@ -567,7 +567,7 @@ void HandleCommandMessage(draw_msg_t *msg) {
     // Process a command List
     {
       G3SIM_CommandBlock_t *cmdBlockPtr;
-      draw_msg_t tempMsg;
+      SIM_G3_IRMsg_t tempMsg;
       cmdBlockPtr = static_cast<G3SIM_CommandBlock_t *>(msg->data.ptr);
       u64 curOffset;
       curOffset = 0;
@@ -640,6 +640,6 @@ void HandleCommandMessage(draw_msg_t *msg) {
 }
 
 // C APIs
-void SIM_HandleG3Command(draw_msg_t * msg) {
+void SIM_HandleG3Command(SIM_G3_IRMsg_t * msg) {
     SIM::G3::HandleCommandMessage(msg);
 }

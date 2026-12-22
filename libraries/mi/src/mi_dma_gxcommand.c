@@ -52,7 +52,7 @@ void MI_SendGXCommand (u32 dmaNo, const void * src, u32 commandLength)
 	while (leftLength > 0) {
 		u32 length = (leftLength > MIi_GX_LENGTH_ONCE) ? MIi_GX_LENGTH_ONCE : leftLength;
         #ifdef SDK_PORT
-        draw_msg_t msg = {};
+        SIM_G3_IRMsg_t msg = {};
         msg.type = DRAW_CMD_G3_CMD_LIST;
         u8 * cmdBuf = malloc( sizeof(u8) * commandLength );
         memcpy(cmdBuf, src, commandLength);
@@ -116,7 +116,7 @@ void MI_SendGXCommandAsync (u32 dmaNo, const void * src, u32 commandLength, MIDm
 		(void)OS_EnableIrqMask(OS_IE_GXFIFO);
 
         #ifdef SDK_PORT
-        draw_msg_t msg = {};
+        SIM_G3_IRMsg_t msg = {};
         msg.type = DRAW_CMD_G3_CMD_LIST;
         u8 * cmdBuf = malloc( sizeof(u8) * commandLength );
         memcpy(cmdBuf, src, commandLength);

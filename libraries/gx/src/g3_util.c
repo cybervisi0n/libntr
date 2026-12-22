@@ -80,7 +80,7 @@ void G3i_LookAt_ (const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *ta
 void G3_RotX (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_MTXMULT33;
     msg.data.mtx33._00 = FX32_ONE;
@@ -115,7 +115,7 @@ void G3_RotX (fx32 s, fx32 c)
 void G3_RotY (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_MTXMULT33;
     msg.data.mtx33._00 = c;
@@ -150,7 +150,7 @@ void G3_RotY (fx32 s, fx32 c)
 void G3_RotZ (fx32 s, fx32 c)
 {
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_MTXMULT33;
     msg.data.mtx33._00 = c;

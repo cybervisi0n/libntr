@@ -49,6 +49,7 @@ libsim_srcs += files(
     'sim_gui_config.cpp',
 	'sim_gui_debug.cpp',
 	'sim_gui_info.cpp',
+    'sim_gui_mods.cpp',
     'sim_gui_net.cpp',
     'sim_gui_pad.cpp',
     'sim_gui_utils.cpp',

@@ -6,7 +6,7 @@ void G3_LoadMtx44 (const MtxFx44 *m)
 {
 	SDK_NULL_ASSERT(m);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_LOADMTX44;
     memcpy( &msg.data.mtx44, m, sizeof( MtxFx44 ) );
@@ -23,7 +23,7 @@ void G3_LoadMtx43 (const MtxFx43 *m)
 {
 	SDK_NULL_ASSERT(m);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_LOADMTX43;
     memcpy( &msg.data.mtx43, m, sizeof( MtxFx43 ) );
@@ -48,7 +48,7 @@ void G3_MultMtx43 (const MtxFx43 *m)
 {
 	SDK_NULL_ASSERT(m);
     #ifdef SDK_PORT
-    draw_msg_t msg = {};
+    SIM_G3_IRMsg_t msg = {};
 
     msg.type = DRAW_CMD_G3_MTXMULT43;
     memcpy( &msg.data.mtx43, m, sizeof( MtxFx43 ) );
