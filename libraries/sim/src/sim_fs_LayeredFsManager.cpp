@@ -72,7 +72,7 @@ void LayeredFsManager::Init() {
         if(entry.is_directory()) {
             auto modName = entry.path().filename().string();
 
-            if(!modCsvMap.contains(modName)) {
+            if(modCsvMap.count(modName) == 0) {
                 auto mod = std::make_shared<LayeredFsMod>();
                 mod->SetFolderName(modName);
                 mod->SetEnabled(true);
