@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <map>
 
 #include <stdio.h>
@@ -83,7 +84,8 @@ void LayeredFsManager::Init() {
     WriteCsvFile();
 }
 
-size_t LayeredFsManager::GetEnabledModCount() {
+size_t LayeredFsManager
+::GetEnabledModCount() {
     size_t count = 0;
 
     for(auto mod : mMods) {
