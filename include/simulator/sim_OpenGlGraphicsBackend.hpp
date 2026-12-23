@@ -55,6 +55,10 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   unsigned int mG2ShaderProgram = 0;
   unsigned int mG3ShaderProgram = 0;
   unsigned int mG3PostProcessShaderProgram = 0;
+  unsigned int mCustomG3ShaderProgram = 0;
+  unsigned int mCustomG3PostProcessShaderProgram = 0;
+  unsigned int mCurrentG3ShaderProgram = 0;
+  unsigned int mCurrentG3PostProcessShaderProgram = 0;
   unsigned int mTouchCursorShaderProgram = 0;
 
   // Shader
@@ -66,6 +70,10 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   int mG3PostProcessFragmentShader = 0;
   int mTouchCursorVertexShader = 0;
   int mTouchCursorFragmentShader = 0;
+  int mCustomG3VertexShader = 0;
+  int mCustomG3FragmentShader = 0;
+  int mCustomG3PostProcessVertexShader = 0;
+  int mCustomG3PostProcessFragmentShader = 0;
 
   // VAOs
   unsigned int mG2VertexArray = 0;
@@ -104,6 +112,11 @@ class OpenGlGraphicsBackend : public IGraphicsBackend {
   bool mBgEnabled[4] = {0};
   bool mBg0As3d = false;
   int mG3VertexBufferCount = 0;
+
+  std::string mCurrentG3ShaderName = "";
+  std::string mCurrentG3PostProcessShaderName = "";
+  bool mShaderPackDirty = false;
+  std::string mCurrentG3ShaderPackPath = "";
 };
 
 

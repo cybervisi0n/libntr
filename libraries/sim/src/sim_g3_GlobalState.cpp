@@ -35,7 +35,7 @@ GlobalState::~GlobalState() {
 
 void GlobalState::Init() {
     mCurrentDrawCall = std::make_shared<DrawCall>();
-    mShaderPackManager = std::make_unique<ShaderPackManager>();
+    mShaderPackManager = std::make_shared<ShaderPackManager>();
 
     // Initialize Matrix Stacks
     for(auto& matrix : mPositionStack) {

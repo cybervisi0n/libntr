@@ -4,11 +4,14 @@
 #include "simulator/imgui/imgui.hpp"
 #include "simulator/sim_fs_LayeredFsManager.hpp"
 
+#include "simulator/sim_g3_GlobalState.hpp"
+
 #include "gui_internal.hpp"
 
 namespace SIM::GUI {
 
 void AppModsMain() {
+    int imGuiId = 0;
     ImGui::SeparatorText("LayeredFS");
     auto& layeredFs = SIM::FS::GetLayeredFsManager();
     ImGui::Text("%d %s loaded", layeredFs.GetEnabledModCount(), layeredFs.GetEnabledModCount() == 1 ? "mod" : "mods");
@@ -45,7 +48,7 @@ void AppModsMain() {
 
         ImGui::TableNextColumn();
         if(i > 0) {
-            ImGui::PushID(3*i);
+            ImGui::PushID(imGuiId++);
             if(ImGui::Button("Up")) {
                 layeredFs.SwapModOrder(i, i-1);
             }
@@ -55,7 +58,7 @@ void AppModsMain() {
 
         ImGui::TableNextColumn();
         if(i < layeredFs.GetModCount() - 1) {
-            ImGui::PushID(3*i + 1);
+            ImGui::PushID(imGuiId++);
             if(ImGui::Button("Down")) {
                 layeredFs.SwapModOrder(i, i + 1);
             }
@@ -64,7 +67,7 @@ void AppModsMain() {
 
 
         ImGui::TableNextColumn();
-        ImGui::PushID(3*i + 2);
+        ImGui::PushID(imGuiId++);
         bool enabled = mod->GetEnabled();
         if(ImGui::Checkbox("", &enabled)) {
             mod->SetEnabled(enabled);
@@ -72,6 +75,55 @@ void AppModsMain() {
         }
         ImGui::PopID();
     }
+
+    ImGui::EndTable();
+
+    ImGui::SeparatorText("Shader Packs");
+    ImGui::BeginTable("shaderpackPicker", 3, 
+        ImGuiTableFlags_RowBg |
+        ImGuiTableFlags_SizingStretchSame
+    );
+
+    ImGui::TableSetupColumn("Enabled", 0, 1.0f);
+    ImGui::TableSetupColumn("Shader Pack Name", 0, 5.0f);
+    ImGui::TableSetupColumn("EnableButton", 0, 1.0f);
+
+    // Setup default shader row
+    ImGui::TableNextColumn();
+    auto shaderPackMan = SIM::G3::GetGlobalState().GetShaderPackManager();
+
+    if(!shaderPackMan->GetShaderPackActive()) {
+        ImGui::Text("[X]");
+    }
+    ImGui::TableNextColumn();
+    ImGui::Text("Default Shaders");
+    ImGui::TableNextColumn();
+    if(shaderPackMan->GetShaderPackActive()) {
+        if(ImGui::Button("Select")) {
+            shaderPackMan->DisableShaderPack();
+        }
+    }
+
+    ImGui::TableNextRow();
+    for(size_t i=0; i < shaderPackMan->GetShaderPackCount(); i++) {
+        ImGui::TableNextColumn();
+        if(i == shaderPackMan->GetCurrentShaderPackIdx() && shaderPackMan->GetShaderPackActive()) {
+            ImGui::Text("[X]");
+        }
+        ImGui::TableNextColumn();
+        ImGui::Text("%s", shaderPackMan->GetShaderPackName(i).c_str());
+        ImGui::TableNextColumn();
+        if(i != shaderPackMan->GetCurrentShaderPackIdx() || !shaderPackMan->GetShaderPackActive()) {
+            ImGui::PushID(imGuiId++);
+            if(ImGui::Button("Select")) {
+                shaderPackMan->SetShaderPackIdx(i);
+            }
+            ImGui::PopID();
+        }
+
+        ImGui::TableNextRow();
+    }
+
 
     ImGui::EndTable();
 

@@ -1,9 +1,12 @@
 #include "simulator/sim_OpenGlGraphicsBackend.hpp"
 
+#include <filesystem>
+
 #include "simulator/sim.h"
 #include "simulator/sim_opengl.h"
 #include "screenquads.hpp"
 #include "simulator/config/sim_config.h"
+#include "simulator/sim_IGraphicsBackend.hpp"
 #include "simulator/sim_g3_GlobalState.hpp"
 #include "simulator/sim_g3_OpenGlTexture.hpp"
 
@@ -35,6 +38,15 @@ static const char * G2FragmentShader =
 #include "shaders/g2_fragment.glsl"
 ;
 
+#ifdef SDK_BUILD_WIN64
+static constexpr auto Separator = "\\";
+#else
+static constexpr auto Separator = "/";
+#endif
+
+
+namespace stdfs = std::filesystem;
+
 namespace SIM {
 
 
@@ -48,6 +60,12 @@ static constexpr int ObjTextureUnits[] = {4, 5, 6, 7, 8};
 static constexpr int ObjWindowTextureUnit = 9;
 
 static constexpr auto CursorSizePixels = 5;
+
+static bool CheckShaderPath(const std::string& shaderPackPath, const std::string& shaderName) {
+  return 
+    stdfs::exists(shaderPackPath + Separator + shaderName + "_vertex.glsl") &&
+    stdfs::exists(shaderPackPath + Separator + shaderName + "_fragment.glsl");
+}
 
 static void GenerateTexture(unsigned int& id, int width, int height) {
   glGenTextures(1, &id);           
@@ -293,6 +311,9 @@ OpenGlGraphicsBackend::OpenGlGraphicsBackend() {
 
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+  mCurrentG3ShaderProgram = mG3ShaderProgram;
+  mCurrentG3PostProcessShaderProgram = mG3PostProcessShaderProgram;
 }
 
 OpenGlGraphicsBackend::~OpenGlGraphicsBackend() {
@@ -432,7 +453,123 @@ void OpenGlGraphicsBackend::Activate3D() {
 
 
   // Activate 3D shader
-  glUseProgram(mG3ShaderProgram);
+
+  // Check if shader pack path changed or shader pack shader changed
+  auto shaderPackMan = G3::GetGlobalState().GetShaderPackManager();
+  if(mShaderPackDirty || shaderPackMan->GetCurrentShaderPackPath() != mCurrentG3ShaderPackPath) {
+    if(mCustomG3ShaderProgram != 0 || mCustomG3PostProcessShaderProgram != 0) {
+      glDeleteProgram(mCustomG3ShaderProgram);
+      mCustomG3ShaderProgram = 0;
+      glDeleteProgram(mCustomG3PostProcessShaderProgram);
+      mCustomG3PostProcessShaderProgram = 0;
+
+      glDeleteShader(mCustomG3VertexShader);
+      mCustomG3VertexShader = 0;
+      glDeleteShader(mCustomG3FragmentShader);
+      mCustomG3FragmentShader = 0;
+      glDeleteShader(mCustomG3PostProcessVertexShader);
+      mCustomG3PostProcessVertexShader = 0;
+      glDeleteShader(mCustomG3PostProcessFragmentShader);
+      mCustomG3PostProcessFragmentShader = 0;
+    }
+
+
+    mCurrentG3ShaderPackPath = shaderPackMan->GetCurrentShaderPackPath();
+    mCurrentG3PostProcessShaderName = mCurrentG3ShaderName;
+
+    if(!CheckShaderPath(mCurrentG3ShaderPackPath, mCurrentG3ShaderName)) {
+      // try to look for a default shader
+      if(CheckShaderPath(mCurrentG3ShaderPackPath, "default")) {
+        mCurrentG3ShaderName = "default";
+      } else {
+        mCurrentG3ShaderName = "";
+      }
+    }
+
+    if(!mCurrentG3ShaderName.empty()) {
+      // load shaders from file and compile them
+      std::string vertexSrcPath = mCurrentG3ShaderPackPath + Separator + mCurrentG3ShaderName + "_vertex.glsl";
+      std::string fragmentSrcPath = mCurrentG3ShaderPackPath + Separator + mCurrentG3ShaderName + "_fragment.glsl";
+      FILE * vertexSrcFile = fopen(vertexSrcPath.c_str(), "r");
+      fseek(vertexSrcFile, 0, SEEK_END);
+      int size = ftell(vertexSrcFile);
+      fseek(vertexSrcFile, 0, SEEK_SET);
+      char * buf = new char[size + 1];
+      buf[size] = 0;
+      fread(buf, 1, size, vertexSrcFile);
+      fclose(vertexSrcFile);
+      CompileVertexShader(mCustomG3VertexShader, buf);
+      delete[] buf;
+
+      FILE * fragmentSrcFile = fopen(fragmentSrcPath.c_str(), "r");
+      fseek(fragmentSrcFile, 0, SEEK_END);
+      size = ftell(fragmentSrcFile);
+      fseek(fragmentSrcFile, 0, SEEK_SET);
+      buf = new char[size + 1];
+      buf[size] = 0;
+      fread(buf, 1, size, fragmentSrcFile);
+      fclose(fragmentSrcFile);
+      CompileFragmentShader(mCustomG3FragmentShader, buf);
+      delete[] buf;
+
+      mCustomG3ShaderProgram = glCreateProgram();
+      LinkShader(mCustomG3ShaderProgram, mCustomG3VertexShader, mCustomG3FragmentShader);
+      mCurrentG3ShaderProgram = mCustomG3ShaderProgram;
+    } else {
+      mCurrentG3ShaderProgram = mG3ShaderProgram;
+    }
+
+    // Check post-process shaders
+    
+    if(!CheckShaderPath(mCurrentG3ShaderPackPath, mCurrentG3PostProcessShaderName + "_post_process")) {
+      // try to look for a default shader
+      if(CheckShaderPath(mCurrentG3ShaderPackPath, "default_post_process")) {
+        mCurrentG3PostProcessShaderName = "default";
+      } else {
+        mCurrentG3PostProcessShaderName = "";
+      }
+    }
+
+    if(!mCurrentG3PostProcessShaderName.empty()) {
+      // load shaders from file and compile them
+      std::string vertexSrcPath = mCurrentG3ShaderPackPath + Separator + mCurrentG3PostProcessShaderName + "_post_process_vertex.glsl";
+      std::string fragmentSrcPath = mCurrentG3ShaderPackPath + Separator + mCurrentG3PostProcessShaderName + "_post_process_fragment.glsl";
+      FILE * vertexSrcFile = fopen(vertexSrcPath.c_str(), "r");
+      fseek(vertexSrcFile, 0, SEEK_END);
+      int size = ftell(vertexSrcFile);
+      fseek(vertexSrcFile, 0, SEEK_SET);
+      char * buf = new char[size + 1];
+      buf[size] = 0;
+      fread(buf, 1, size, vertexSrcFile);
+      fclose(vertexSrcFile);
+      CompileVertexShader(mCustomG3PostProcessVertexShader, buf);
+      delete[] buf;
+
+      FILE * fragmentSrcFile = fopen(fragmentSrcPath.c_str(), "r");
+      fseek(fragmentSrcFile, 0, SEEK_END);
+      size = ftell(fragmentSrcFile);
+      fseek(fragmentSrcFile, 0, SEEK_SET);
+      buf = new char[size + 1];
+      buf[size] = 0;
+      fread(buf, 1, size, fragmentSrcFile);
+      fclose(fragmentSrcFile);
+      CompileFragmentShader(mCustomG3PostProcessFragmentShader, buf);
+      delete[] buf;
+      
+      mCustomG3PostProcessShaderProgram = glCreateProgram();
+      LinkShader(mCustomG3PostProcessShaderProgram, mCustomG3PostProcessVertexShader, mCustomG3PostProcessFragmentShader);
+      mCurrentG3PostProcessShaderProgram = mCustomG3PostProcessShaderProgram;
+      GLint texUnitLoc = glGetUniformLocation(mCustomG3PostProcessShaderProgram, "u_colorTexture");
+      glProgramUniform1i(mCustomG3PostProcessShaderProgram, texUnitLoc, 0);
+      texUnitLoc = glGetUniformLocation(mCustomG3PostProcessShaderProgram, "u_depthTexture");
+      glProgramUniform1i(mCustomG3PostProcessShaderProgram, texUnitLoc, 1);
+      mCurrentG3PostProcessShaderProgram = mCustomG3PostProcessShaderProgram;
+    } else {
+      mCurrentG3PostProcessShaderProgram = mG3PostProcessShaderProgram;
+    }
+  }
+
+  glUseProgram(mCurrentG3ShaderProgram);
 
   glEnable(GL_DEPTH_TEST);
   glEnable(GL_CULL_FACE);
@@ -646,15 +783,15 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
         }
 
         // Opaque-only pass
-        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_opaqueOnly") , drawCall->GetOpaqueOnly());
+        glProgramUniform1i(mCurrentG3ShaderProgram, glGetUniformLocation(mCurrentG3ShaderProgram, "u_opaqueOnly") , drawCall->GetOpaqueOnly());
 
         // Polygon attributes
-        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_polygonId") , drawCall->GetPolygonAttr().polygonId);
-        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_fogEnable") , drawCall->GetPolygonAttr().fogEnable);
+        glProgramUniform1i(mCurrentG3ShaderProgram, glGetUniformLocation(mCurrentG3ShaderProgram, "u_polygonId") , drawCall->GetPolygonAttr().polygonId);
+        glProgramUniform1i(mCurrentG3ShaderProgram, glGetUniformLocation(mCurrentG3ShaderProgram, "u_fogEnable") , drawCall->GetPolygonAttr().fogEnable);
 
         // Handle texture
         if(drawCall->GetTexture() == nullptr) {
-            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_useTexture") , 0);	
+            glProgramUniform1i(mCurrentG3ShaderProgram, glGetUniformLocation(mCurrentG3ShaderProgram, "u_useTexture") , 0);	
         } else {
             drawCall->GetTexture()->Activate();
 
@@ -682,16 +819,16 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             }
             
-            GLint texUnitLoc = glGetUniformLocation(mG3ShaderProgram, "u_texture");
+            GLint texUnitLoc = glGetUniformLocation(mCurrentG3ShaderProgram, "u_texture");
             //set texture 0 in the shader
-            glProgramUniform1i(mG3ShaderProgram, texUnitLoc , 0);
+            glProgramUniform1i(mCurrentG3ShaderProgram, texUnitLoc , 0);
 
             //Enable texture in the shader
-            glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_useTexture") , 1);
+            glProgramUniform1i(mCurrentG3ShaderProgram, glGetUniformLocation(mCurrentG3ShaderProgram, "u_useTexture") , 1);
         }
 
-        GLint polygonModeLoc = glGetUniformLocation(mG3ShaderProgram, "u_polygonMode");
-        glProgramUniform1i(mG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
+        GLint polygonModeLoc = glGetUniformLocation(mCurrentG3ShaderProgram, "u_polygonMode");
+        glProgramUniform1i(mCurrentG3ShaderProgram, polygonModeLoc , drawCall->GetPolygonAttr().polygonMode);
 
         glDrawArrays(GL_TRIANGLES, 0, vertsCount);
     }
@@ -726,7 +863,9 @@ void OpenGlGraphicsBackend::SetCull(GXCull cull) {
 }
 
 void OpenGlGraphicsBackend::LoadG3Shader(const char * shaderName) {
+  mCurrentG3ShaderName = shaderName;
 
+  mShaderPackDirty = true;
 }
 
 void OpenGlGraphicsBackend::DrawG3PostProcess() {
@@ -747,26 +886,26 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
 
   glBindFramebuffer(GL_FRAMEBUFFER, mG3PostProcessFrameBuffer);
   glBindRenderbuffer(GL_RENDERBUFFER, 0);
-  glUseProgram(mG3PostProcessShaderProgram);
+  glUseProgram(mCurrentG3PostProcessShaderProgram);
 
   // Fog uniforms
   auto& g3State = SIM::G3::GetGlobalState();
-  GLint useFogLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_useFog");
-  glProgramUniform1i(mG3PostProcessShaderProgram, useFogLoc , (s_reg_G3X_DISP3DCNT >> 7) & 1);
+  GLint useFogLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_useFog");
+  glProgramUniform1i(mCurrentG3PostProcessShaderProgram, useFogLoc , (s_reg_G3X_DISP3DCNT >> 7) & 1);
 
-  GLint fogColorLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogColor");
+  GLint fogColorLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_fogColor");
   float * fogColor = g3State.GetFogColor();
-  glProgramUniform4f(mG3PostProcessShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
-  GLint fogDepthBoundaryLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogDepthBoundary");
-  glProgramUniform1fv(mG3PostProcessShaderProgram, fogDepthBoundaryLoc, 32, g3State.GetFogDepthTable());
+  glProgramUniform4f(mCurrentG3PostProcessShaderProgram, fogColorLoc, fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
+  GLint fogDepthBoundaryLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_fogDepthBoundary");
+  glProgramUniform1fv(mCurrentG3PostProcessShaderProgram, fogDepthBoundaryLoc, 32, g3State.GetFogDepthTable());
 
-  GLint fogDensityLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_fogDensity");
-  glProgramUniform1fv(mG3PostProcessShaderProgram, fogDensityLoc, 32, g3State.GetFogDensityTable());
+  GLint fogDensityLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_fogDensity");
+  glProgramUniform1fv(mCurrentG3PostProcessShaderProgram, fogDensityLoc, 32, g3State.GetFogDensityTable());
 
   // Check if the backplane has fog enabled
   u8 backplaneFog = (s_reg_G3X_CLEAR_COLOR >> 15) & 1;
-  GLint backplaneFogLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_backPlaneFog");
-  glProgramUniform1i(mG3PostProcessShaderProgram, backplaneFogLoc , backplaneFog);
+  GLint backplaneFogLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_backPlaneFog");
+  glProgramUniform1i(mCurrentG3PostProcessShaderProgram, backplaneFogLoc , backplaneFog);
 
   glViewport(0, 0,
                SIM_NDS_SCREEN_WIDTH * mInternalResolution,
@@ -792,10 +931,10 @@ void OpenGlGraphicsBackend::DrawG3PostProcess() {
   glBindTexture(GL_TEXTURE_2D, mG3PostProcessDepthTexture);
   glActiveTexture(GL_TEXTURE2);
   glBindTexture(GL_TEXTURE_2D, mG3AttrTexture);
-  GLint texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_depthTexture");
-  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 1);
-  texUnitLoc = glGetUniformLocation(mG3PostProcessShaderProgram, "u_attrTexture");
-  glProgramUniform1i(mG3PostProcessShaderProgram, texUnitLoc, 2);
+  GLint texUnitLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_depthTexture");
+  glProgramUniform1i(mCurrentG3PostProcessShaderProgram, texUnitLoc, 1);
+  texUnitLoc = glGetUniformLocation(mCurrentG3PostProcessShaderProgram, "u_attrTexture");
+  glProgramUniform1i(mCurrentG3PostProcessShaderProgram, texUnitLoc, 2);
 
   const SimpleVertex FullScreenQuad[] = {
     {-1.0f, -1.0f, 1.0f, 0.0f, 0.0f},

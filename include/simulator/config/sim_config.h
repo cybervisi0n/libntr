@@ -31,6 +31,7 @@ typedef enum {
 #define SIM_CONFIG_JOY_INVALID_KEY (-1)
 
 #define SIM_CONFIG_AGB_ROM_FILE_NAME_LEN 64
+#define SIM_CONFIG_SHADER_PACK_NAME_LEN 64
 
 typedef struct {
     int aKey;
@@ -99,6 +100,7 @@ typedef struct {
     u8 vsyncInterval; /* Vertical sync interval. Set to 0 to disable vsync, 1 every vblank, 2 every second vblank etc*/
     u8 capFrameRate; /* Should the frame rate be capped to 60 fps? */
     SIM_config_graphics_backend_type graphicsBackend; /* Which graphics backend to use */
+    char shaderPackName[SIM_CONFIG_AGB_ROM_FILE_NAME_LEN]; /* name of the currently active shader pack */
     u8 macAddr[6]; /* MAC address */
     SIM_config_pad_settings_type padSettings; /* Input pad settings */
     NVRAMConfig osNvramConfig; /* OS NVRAM config */

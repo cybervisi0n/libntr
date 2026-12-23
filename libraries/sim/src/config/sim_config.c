@@ -73,6 +73,10 @@ static int IniHandler(void* user, const char* section, const char* name,
         config->graphicsBackend = StringToGraphicsBackend(value);
     }
 
+    if(MATCH("General", "ShaderPack")) {
+        strncpy(config->shaderPackName, value, SIM_CONFIG_SHADER_PACK_NAME_LEN - 1);
+    }
+
     if(MATCH("General", "MacAddr")) {
         char * pos = value;
         if(strlen(value) >= 12) {
@@ -540,6 +544,7 @@ void SIM_Config_LoadDefaults(SIM_config_type * aConfig)
 #else
     aConfig->graphicsBackend = SIM_CONFIG_GRAPHICS_BACKEND_NULL;
 #endif
+    memset(aConfig->shaderPackName, 0, SIM_CONFIG_SHADER_PACK_NAME_LEN);
     aConfig->masterVolume = 64;
 #if defined(SDK_BUILD_PROSPERO) || defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
     aConfig->useTouchCursor = TRUE;
@@ -657,6 +662,7 @@ void SIM_Config_SaveConfigFile(SIM_config_type * aConfig)
     fprintf(configFile, "VsyncInterval=%d\n", aConfig->vsyncInterval);
     fprintf(configFile, "CapFrameRate=%s\n", BoolToString(aConfig->capFrameRate));
     fprintf(configFile, "GraphicsBackend=%s\n", GraphicsBackendToString(aConfig->graphicsBackend));
+    fprintf(configFile, "ShaderPack=%s\n", aConfig->shaderPackName);
     fprintf(configFile, "MacAddr=%02x%02x%02x%02x%02x%02x\n", aConfig->macAddr[0],
                                                               aConfig->macAddr[1],
                                                               aConfig->macAddr[2],

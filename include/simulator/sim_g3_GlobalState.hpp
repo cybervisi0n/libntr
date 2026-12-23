@@ -113,6 +113,7 @@ class GlobalState {
   inline float * GetFogDepthTable() { return mFogDepthTable; }
   inline float * GetFogDensityTable() { return mFogDensityTable; }
   inline float * GetFogColor() { return mFogColor; }
+  inline std::shared_ptr<ShaderPackManager> GetShaderPackManager() { return mShaderPackManager; }
 
   inline void SetMatrixMode(GXMtxMode mode) { mCurrentMatrixMode = mode; }
   void SetCurrentMatrix(const MtxFx44& matrix);
@@ -209,7 +210,7 @@ class GlobalState {
   
   std::shared_ptr<DrawCall> mCurrentDrawCall = nullptr;
   std::vector<std::shared_ptr<DrawCall>> mTransparentDrawCalls = {};
-  std::unique_ptr<ShaderPackManager> mShaderPackManager = nullptr;
+  std::shared_ptr<ShaderPackManager> mShaderPackManager = nullptr;
 
   float mNextTexCoordS = 0.0f;
   float mNextTexCoordT = 0.0f;
