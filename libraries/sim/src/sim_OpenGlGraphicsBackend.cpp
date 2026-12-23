@@ -453,7 +453,7 @@ void OpenGlGraphicsBackend::Activate3D() {
 
 
   // Activate 3D shader
-
+  #if !defined(SDK_BUILD_PROSPERO)
   // Check if shader pack path changed or shader pack shader changed
   auto shaderPackMan = G3::GetGlobalState().GetShaderPackManager();
   if(mShaderPackDirty || shaderPackMan->GetCurrentShaderPackPath() != mCurrentG3ShaderPackPath) {
@@ -568,6 +568,7 @@ void OpenGlGraphicsBackend::Activate3D() {
       mCurrentG3PostProcessShaderProgram = mG3PostProcessShaderProgram;
     }
   }
+  #endif
 
   glUseProgram(mCurrentG3ShaderProgram);
 
