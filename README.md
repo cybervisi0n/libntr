@@ -19,6 +19,7 @@ See also:
  * Simulate DS 2D graphics
  * Currently supports an OpenGL graphics backend, with an interface to add other backends
  * Access NitroFS files from host OS filesystem with support for LayeredFS modding
+ * Create and use [shader packs](shaderpacks)
  * Built-in settings menu with:
  * * Graphics settings
  * * Sound settings
