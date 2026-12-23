@@ -1,4 +1,4 @@
-if(Test-Path ".\msys2") {
+if(Test-Path ".\msys64") {
   echo "Msys2 is already installed. Exiting..."
   exit
 }
