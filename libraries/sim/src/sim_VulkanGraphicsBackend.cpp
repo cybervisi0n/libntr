@@ -97,5 +97,9 @@ void VulkanGraphicsBackend::SetCull(GXCull cull) {
 
 }
 
+void VulkanGraphicsBackend::LoadG3Shader(const char * shaderName) {
+  
+}
+
 }
 

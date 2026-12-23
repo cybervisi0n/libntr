@@ -6,6 +6,7 @@
 #include <nitro/gx/g3.h>
 #include <nitro/gx/gx_vramcnt.h>
 #include "simulator/sim_g3_DrawCall.hpp"
+#include "simulator/sim_g3_ShaderPackManager.hpp"
 #include "simulator/sim_g3_TextureCache.hpp"
 
 #include <array>
@@ -208,6 +209,7 @@ class GlobalState {
   
   std::shared_ptr<DrawCall> mCurrentDrawCall = nullptr;
   std::vector<std::shared_ptr<DrawCall>> mTransparentDrawCalls = {};
+  std::unique_ptr<ShaderPackManager> mShaderPackManager = nullptr;
 
   float mNextTexCoordS = 0.0f;
   float mNextTexCoordT = 0.0f;

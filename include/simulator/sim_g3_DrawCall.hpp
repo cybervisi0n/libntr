@@ -74,11 +74,13 @@ class DrawCall {
   inline u32 GetTexPaletteBase() { return mTexPaletteBase; }
   inline std::shared_ptr<ITexture> GetTexture() { return mTexture; }
   inline bool GetFogEnabled() { return mPolygonAttr.fogEnable; }
+  inline bool GetOpaqueOnly() { return mOpaqueOnly; }
 
   inline void SetTexImageParam(const TexImageParam& param) { mTexImageParam = param; }
   inline void SetTexPaletteBase(const u32 texPaletteBase) { mTexPaletteBase = texPaletteBase; }
   inline void SetPolygonAttr(const PolygonAttr& attr) { mPolygonAttr = attr; }
   inline void SetTexture(std::shared_ptr<ITexture> texture) { mTexture = texture; }
+  inline void SetOpaqueOnly(bool opaqueOnly) { mOpaqueOnly = opaqueOnly; }
 
  private:
   RenderVertex * mRenderVerts;
@@ -88,6 +90,7 @@ class DrawCall {
   std::shared_ptr<ITexture> mTexture = nullptr;
   size_t mRenderVertsCount;
   size_t mRenderVertsCapacity;
+  bool mOpaqueOnly;
 };
 
 }

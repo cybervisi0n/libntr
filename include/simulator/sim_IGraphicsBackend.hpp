@@ -99,6 +99,9 @@ class IGraphicsBackend {
 
   // Set the culling mode
   virtual void SetCull(GXCull cull) = 0;
+
+  // Load a G3 shader "shaderName" from the current shader pack. Falls back to the default G3 shader if it does not exist
+  virtual void LoadG3Shader(const char * shaderName) = 0;
 };
 
 

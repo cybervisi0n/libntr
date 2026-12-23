@@ -35,6 +35,7 @@ GlobalState::~GlobalState() {
 
 void GlobalState::Init() {
     mCurrentDrawCall = std::make_shared<DrawCall>();
+    mShaderPackManager = std::make_unique<ShaderPackManager>();
 
     // Initialize Matrix Stacks
     for(auto& matrix : mPositionStack) {
@@ -326,12 +327,17 @@ void GlobalState::SetFogDensityTable(float * densityTable) {
 
 void GlobalState::DrawTransparentItems() {
     auto gfxBackend = SIM::GetGraphicsBackendManager().GetBackend();
-    gfxBackend->SetDepthWriteEnabled(false);
+    
     for(auto drawCall : mTransparentDrawCalls) {
+        gfxBackend->SetDepthWriteEnabled(true);
+        drawCall->SetOpaqueOnly(true);
+        gfxBackend->ProcessG3DrawCall(drawCall);
+        drawCall->SetOpaqueOnly(false);
+        gfxBackend->SetDepthWriteEnabled(false);
         gfxBackend->ProcessG3DrawCall(drawCall);
     }
-    gfxBackend->SetDepthWriteEnabled(true);
 
+    gfxBackend->SetDepthWriteEnabled(true);
     mTransparentDrawCalls.clear();
 }
 

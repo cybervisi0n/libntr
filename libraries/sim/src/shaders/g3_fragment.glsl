@@ -8,6 +8,7 @@ uniform int u_polygonMode;
 // PolygonAttr
 uniform int u_polygonId;
 uniform int u_fogEnable;
+uniform int u_opaqueOnly;
 
 // Inputs from vertex shader
 smooth in vec2 vtxTexCoord;
@@ -34,6 +35,10 @@ void main()
         }
     } else {
         o_color = vtxColor;
+    }
+
+    if((u_opaqueOnly == 1) && (o_color.a < 1.0)) {
+        discard;
     }
 
     o_attr = vec4(float(u_polygonId) / 63.0, float(u_fogEnable), 0.0, 1.0);

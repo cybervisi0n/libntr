@@ -23,6 +23,7 @@ libsim_srcs = files(
     'sim_g3_DrawCall.cpp',
     'sim_g3_GlobalState.cpp',
     'sim_g3_NullTexture.cpp',
+    'sim_g3_ShaderPackManager.cpp',
     'sim_g3_TextureCache.cpp',
     'sim_g3_Utilities.cpp',
     'sim_GraphicsBackendManager.cpp',

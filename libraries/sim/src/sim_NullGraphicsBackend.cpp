@@ -97,5 +97,9 @@ void NullGraphicsBackend::SetCull(GXCull cull) {
 
 }
 
+void NullGraphicsBackend::LoadG3Shader(const char * shaderName) {
+  
+}
+
 }
 

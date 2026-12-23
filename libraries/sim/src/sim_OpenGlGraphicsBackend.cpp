@@ -645,6 +645,9 @@ void OpenGlGraphicsBackend::ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> draw
             mG3VertexBufferCount = vertsCount;
         }
 
+        // Opaque-only pass
+        glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_opaqueOnly") , drawCall->GetOpaqueOnly());
+
         // Polygon attributes
         glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_polygonId") , drawCall->GetPolygonAttr().polygonId);
         glProgramUniform1i(mG3ShaderProgram, glGetUniformLocation(mG3ShaderProgram, "u_fogEnable") , drawCall->GetPolygonAttr().fogEnable);
@@ -720,6 +723,10 @@ void OpenGlGraphicsBackend::SetCull(GXCull cull) {
             glDisable( GL_CULL_FACE );
             break;
     }
+}
+
+void OpenGlGraphicsBackend::LoadG3Shader(const char * shaderName) {
+
 }
 
 void OpenGlGraphicsBackend::DrawG3PostProcess() {

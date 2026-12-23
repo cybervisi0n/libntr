@@ -46,6 +46,7 @@ class VulkanGraphicsBackend : public IGraphicsBackend {
   void ProcessG3DrawCall(std::shared_ptr<G3::DrawCall> drawCall) override;
   std::shared_ptr<G3::ITexture> CreateTexture(u32 width, u32 height, u8 * data) override;
   void SetCull(GXCull cull) override;
+  void LoadG3Shader(const char * shaderName) override;
 
  private:
 };

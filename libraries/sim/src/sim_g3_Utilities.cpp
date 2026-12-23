@@ -263,7 +263,7 @@ void DecodeTexA3I5(u8* vramTex, u16* colorAddr, u8* out, u32 s, u32 t)
 			texOffset++;
 			out[texOffset] = b;
 			texOffset++;
-			out[texOffset] = alpha * 8;
+			out[texOffset] = (((u32)alpha * 0xFF) / 0x1F);
 			texOffset++;
             vramTex++;
         }
