@@ -3,6 +3,8 @@
 
 #include "simulator/sim_IGraphicsBackend.hpp"
 
+#include <string>
+
 namespace SIM {
 class OpenGlGraphicsBackend : public IGraphicsBackend {
  public:
