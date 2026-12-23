@@ -6,8 +6,7 @@ if(Test-Path ".\msys2") {
 
 Invoke-WebRequest https://github.com/msys2/msys2-installer/releases/download/nightly-x86_64/msys2-base-x86_64-latest.sfx.exe -OutFile .\msys2-installer.exe
 $currentDir = Get-Location
-# TODO: Don't make a shortcut in desktop/start menu
-.\msys2-installer.exe in --confirm-command --accept-messages --root=$currentDir\msys2
+.\msys2-installer.exe x -o=$currentDir\msys2
 
 Remove-Item .\msys2-installer.exe
 
