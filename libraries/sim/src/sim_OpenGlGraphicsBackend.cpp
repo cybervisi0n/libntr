@@ -495,8 +495,9 @@ void OpenGlGraphicsBackend::Activate3D() {
       int size = ftell(vertexSrcFile);
       fseek(vertexSrcFile, 0, SEEK_SET);
       char * buf = new char[size + 1];
-      buf[size] = 0;
+      memset(buf, 0, size);
       fread(buf, 1, size, vertexSrcFile);
+      buf[size] = 0;
       fclose(vertexSrcFile);
       CompileVertexShader(mCustomG3VertexShader, buf);
       delete[] buf;
@@ -506,8 +507,9 @@ void OpenGlGraphicsBackend::Activate3D() {
       size = ftell(fragmentSrcFile);
       fseek(fragmentSrcFile, 0, SEEK_SET);
       buf = new char[size + 1];
-      buf[size] = 0;
+      memset(buf, 0, size);
       fread(buf, 1, size, fragmentSrcFile);
+      buf[size] = 0;
       fclose(fragmentSrcFile);
       CompileFragmentShader(mCustomG3FragmentShader, buf);
       delete[] buf;
@@ -539,8 +541,9 @@ void OpenGlGraphicsBackend::Activate3D() {
       int size = ftell(vertexSrcFile);
       fseek(vertexSrcFile, 0, SEEK_SET);
       char * buf = new char[size + 1];
-      buf[size] = 0;
+      memset(buf, 0, size);
       fread(buf, 1, size, vertexSrcFile);
+      buf[size] = 0;
       fclose(vertexSrcFile);
       CompileVertexShader(mCustomG3PostProcessVertexShader, buf);
       delete[] buf;
@@ -550,8 +553,9 @@ void OpenGlGraphicsBackend::Activate3D() {
       size = ftell(fragmentSrcFile);
       fseek(fragmentSrcFile, 0, SEEK_SET);
       buf = new char[size + 1];
-      buf[size] = 0;
+      memset(buf, 0, size);
       fread(buf, 1, size, fragmentSrcFile);
+      buf[size] = 0;
       fclose(fragmentSrcFile);
       CompileFragmentShader(mCustomG3PostProcessFragmentShader, buf);
       delete[] buf;
