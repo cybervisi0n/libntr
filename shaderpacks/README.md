@@ -2,7 +2,7 @@
 
 Shader packs allow overriding the rendering behavior of the 3D graphics with custom shaders. Shader packs currently consist of the following shader files:
  * default_vertex.glsl
- * default_default_fragment.glsl
+ * default_fragment.glsl
  * default_post_process_vertex.glsl
  * default_post_process_fragment.glsl
 
