@@ -1124,7 +1124,7 @@ static void DrawBGLine_Extended(u32 line, u32 bgnum, u8 mosaic, u8 isSub) {
               u8 r;
               u8 g;
               u8 b;
-              SIM_u16ToRGB(pal[color], &r, &g, &b);
+              SIM_u16ToRGB(color, &r, &g, &b);
               G2SIM_PlotPixel(pixelBuf, r, g, b, i, line, isSub);
             }
           }
