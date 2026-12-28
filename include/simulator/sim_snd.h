@@ -28,9 +28,6 @@ extern u16 s_SIM_sndtmr[16];
 extern u16 s_SIM_sndpnt[16];
 extern u32 s_SIM_sndlen[16];
 
-extern u8 s_SIM_dbg_dumpSound;
-extern u8 s_SIM_dbg_soundSoloChannel;
-
 #ifdef __cplusplus
 }
 #endif

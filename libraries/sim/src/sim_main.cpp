@@ -1,25 +1,19 @@
-extern "C" void NitroMain();
-extern "C" int NitroSpMain(void *arg);
-#define SDL_MAIN_HANDLED
-
 #include <string>
+
 #define _POSIX_C_SOURCE 199309L
+#include <math.h>
+#include <time.h>
 #include <pthread.h>
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_events.h>
-
-#include <simulator/sim.h>
-#include <simulator/sim_audio.h>
-#include <simulator/sim_net.h>
-#include <simulator/sim_g3_GlobalState.hpp>
-#include <simulator/sim_GraphicsBackendManager.hpp>
-#include <simulator/sim_Input.hpp>
-#include <simulator/sim_CrashHandler.hpp>
-#include <simulator/sim_fs_LayeredFsManager.hpp>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifdef SDK_BUILD_LINUX
+#include <signal.h>
+#endif
+
+#define SDL_MAIN_HANDLED
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_events.h>
 
 #include <nitro/gx/g3.h>
 #include <nitro/gx/gx_load.h>
@@ -28,32 +22,39 @@ extern "C" int NitroSpMain(void *arg);
 #include <nitro/hw/X86/mmap_shared.h>
 #include <nitro/os.h>
 #include <nitro/pxi/common/fifo.h>
+#include <nitro/snd/common/work.h>
+#include <nitro/snd/common/command.h>
+#include <nitro/wm/ARM7/wm_sp.h>
 
-#include <simulator/config/sim_config.h>
-#include <simulator/drawmsg.h>
-#include <simulator/queue.h>
-#include <simulator/simvariables.h>
-#include <simulator/sim_g3_CommandHandler.hpp>
-#include <simulator/sim_gui.hpp>
-#include <simulator/sim_RenderContextManager.hpp>
-#include <simulator/sim_NitroMainThread.hpp>
-#include <simulator/sim_Ctrdg.hpp>
+#include "simulator/sim.h"
+#include "simulator/sim_audio.h"
+#include "simulator/sim_net.h"
+#include "simulator/sim_g3_GlobalState.hpp"
+#include "simulator/sim_GraphicsBackendManager.hpp"
+#include "simulator/sim_Input.hpp"
+#include "simulator/sim_CrashHandler.hpp"
+#include "simulator/sim_fs_LayeredFsManager.hpp"
+#include "simulator/config/sim_config.h"
+#include "simulator/drawmsg.h"
+#include "simulator/queue.h"
+#include "simulator/simvariables.h"
+#include "simulator/sim_g3_CommandHandler.hpp"
+#include "simulator/sim_gui.hpp"
+#include "simulator/sim_RenderContextManager.hpp"
+#include "simulator/sim_NitroMainThread.hpp"
+#include "simulator/sim_Ctrdg.hpp"
+
 #include "sim_TouchCursor.hpp"
-
-#include <math.h>
-#include <time.h>
-
 #include "nds-extract.hpp"
-
 #include "screenquads.hpp"
+#include "sim_g2.h"
+#include "git_info.h"
 
 #ifdef SDK_BUILD_WIN64
 #include <windows.h>
 #include <winsock2.h>
-#endif
-
-#ifdef SDK_BUILD_LINUX
-#include <signal.h>
+#define NANOTIME_IMPLEMENTATION
+#include "nanotime.h"
 #endif
 
 #if defined(SDK_BUILD_NX) || defined(SDK_BUILD_OUNCE)
@@ -64,31 +65,16 @@ extern "C" int NitroSpMain(void *arg);
 #include "tracy/TracyC.h"
 #endif
 
-#include "sim_g2.h"
-#include "git_info.h"
+extern "C" void NitroMain();
+extern "C" int NitroSpMain(void *arg);
+#ifdef SDK_BUILD_PROSPERO
+extern "C" int sceSystemServiceHideSplashScreen();
+#endif
 
 // Simulator configuration
 SIM_config_type s_SIM_config = {};
 
-// Thread
-extern OSThreadInfo OSi_ThreadInfo;
-
 static u32 s_TouchPanelCoords[4] = {}; // The bounding box of the touch screen
-
-// SND
-#include <nitro/snd/common/work.h>
-#include <nitro/snd/common/command.h>
-
-#ifdef SDK_BUILD_WIN64
-#define NANOTIME_IMPLEMENTATION
-#include "nanotime.h"
-#endif
-
-#include <nitro/wm/ARM7/wm_sp.h>
-
-#ifdef SDK_BUILD_PROSPERO
-extern "C" int sceSystemServiceHideSplashScreen();
-#endif
 
 // Graphics Debug Variables
 u8 s_SIM_DBG_BGenable[4] = {1, 1, 1, 1};
@@ -132,7 +118,6 @@ GXVRamSubBGExtPltt s_SIM_GXSubBgExtPltt;
 
 static SDL_Window *window;
 
-u8 s_SIM_dbg_dumpSound = 0;
 static u8 s_SIM_dbg_soundFileOpen = 0;
 static FILE *s_SIM_dbg_soundFile = NULL;
 u8 s_SIM_dbg_soundSoloChannel = 0xFF;
