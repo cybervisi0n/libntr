@@ -11,20 +11,13 @@
 #include <signal.h>
 #endif
 
+// These must come before nitro includes because on TWL builds it messes things up
+extern "C" void NitroMain();
+extern "C" int NitroSpMain(void *arg);
+
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_events.h>
-
-#include <nitro/gx/g3.h>
-#include <nitro/gx/gx_load.h>
-#include <nitro/gx/gx_vramcnt.h>
-#include <nitro/hw/X86/ioreg.h>
-#include <nitro/hw/X86/mmap_shared.h>
-#include <nitro/os.h>
-#include <nitro/pxi/common/fifo.h>
-#include <nitro/snd/common/work.h>
-#include <nitro/snd/common/command.h>
-#include <nitro/wm/ARM7/wm_sp.h>
 
 #include "simulator/sim.h"
 #include "simulator/sim_audio.h"
@@ -43,6 +36,17 @@
 #include "simulator/sim_RenderContextManager.hpp"
 #include "simulator/sim_NitroMainThread.hpp"
 #include "simulator/sim_Ctrdg.hpp"
+
+#include <nitro/gx/g3.h>
+#include <nitro/gx/gx_load.h>
+#include <nitro/gx/gx_vramcnt.h>
+#include <nitro/hw/X86/ioreg.h>
+#include <nitro/hw/X86/mmap_shared.h>
+#include <nitro/os.h>
+#include <nitro/pxi/common/fifo.h>
+#include <nitro/snd/common/work.h>
+#include <nitro/snd/common/command.h>
+#include <nitro/wm/ARM7/wm_sp.h>
 
 #include "sim_TouchCursor.hpp"
 #include "nds-extract.hpp"
@@ -65,8 +69,6 @@
 #include "tracy/TracyC.h"
 #endif
 
-extern "C" void NitroMain();
-extern "C" int NitroSpMain(void *arg);
 #ifdef SDK_BUILD_PROSPERO
 extern "C" int sceSystemServiceHideSplashScreen();
 #endif
