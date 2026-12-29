@@ -4,8 +4,6 @@
 
 #include "gui_utils.hpp"
 
-
-
 namespace SIM::GUI {
 
 u32 CenteredXPx(u32 width) {

@@ -12,13 +12,13 @@
 #include <nitro/hw/X86/ioreg.h>
 #include <nitro/hw/X86/mmap_shared.h>
 
-#include <simulator/drawmsg.h>
-#include <simulator/queue.h>
-#include <simulator/sim_g3_CommandHandler.hpp>
-#include <simulator/sim_g3_GlobalState.hpp>
-#include <simulator/sim_g3_Utilities.hpp>
-#include <simulator/sim_GraphicsBackendManager.hpp>
-#include <simulator/sim.h>
+#include "simulator/sim.h"
+#include "simulator/drawmsg.h"
+#include "simulator/sim_g3_CommandHandler.hpp"
+#include "simulator/sim_g3_GlobalState.hpp"
+#include "simulator/sim_g3_Utilities.hpp"
+#include "simulator/sim_GraphicsBackendManager.hpp"
+#include "simulator/queue.h"
 
 #ifdef SDK_TRACY_ENABLE
 #include "tracy/TracyC.h"

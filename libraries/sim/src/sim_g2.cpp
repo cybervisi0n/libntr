@@ -1,6 +1,5 @@
 #include <nitro.h>
 #include <simulator/sim.h>
-#include <simulator/sim_opengl.h>
 
 #ifdef SDK_TRACY_ENABLE
 #include "tracy/TracyC.h"
@@ -34,10 +33,6 @@ extern u8 s_SIM_DBG_BGSenable[4];
 extern u8 s_SIM_DBG_OAMSenable;
 
 extern u8 s_mosaicTable[16][256];
-
-extern GLuint s_bgTextureId[4];
-extern GLuint s_objTextureId[5];
-extern GLint s_bgTexUnits[];
 
 extern u32 OBJLine[2][256];
 extern u8 OBJWindow[2][256];

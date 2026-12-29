@@ -1,8 +1,10 @@
-#include <nitro.h>
-#include <simulator/sim_audio.h>
-#include <simulator/sim.h>
-#include <simulator/config/sim_config.h>
 #include <SDL2/SDL.h>
+
+#include <nitro.h>
+
+#include "simulator/sim.h"
+#include "simulator/config/sim_config.h"
+#include "simulator/sim_audio.h"
 
 #include "blip_buf.h"
 
