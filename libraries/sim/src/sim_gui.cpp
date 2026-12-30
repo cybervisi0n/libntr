@@ -127,6 +127,8 @@ void Main() {
           ImGuiFileDialog::Instance()->Close();
         }
         #endif
+    } else if(GetDebugWindowsPinned()) {
+        ShowPinnedDebugWindows();
     }
 }
 
