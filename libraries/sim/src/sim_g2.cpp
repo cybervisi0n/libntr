@@ -472,8 +472,13 @@ static void DrawBGLine_Text(u32 line, u32 bgnum, u8 mosaic, u8 isSub) {
   widexmask = (bgcnt & 0x4000) ? 0x100 : 0;
 
   extpal = dispcnt & 0x40000000;
+  u16 *textPalette = nullptr;
   if (extpal) {
     extpalslot = ((bgnum < 2) && (bgcnt & 0x2000)) ? (2 + bgnum) : bgnum;
+    // VRAM Bank G fix
+    if (!isSub && s_SIM_GXBgExtPltt == GX_VRAM_BGEXTPLTT_23_G)
+      extpalslot &= 1;
+    textPalette = (u16 *)getBgExtPlttVramBank(isSub) + extpalslot * 16 * 256;
   }
 
   if (isSub) {
@@ -506,16 +511,7 @@ static void DrawBGLine_Text(u32 line, u32 bgnum, u8 mosaic, u8 isSub) {
                                   ((xoff & widexmask) << 3))) &
                                 bgvrammask];
       if (extpal) {
-        const u32 PaletteSize = 256 * 2;
-        const u32 SlotSize = PaletteSize * 16;
-
-        if (isSub) {
-          curpal =
-              (u16 *)((uPtr)getBgExtPlttVramBank(isSub) + (extpalslot * SlotSize) +
-                      ((curtile >> 12) * PaletteSize));
-        } else {
-          curpal = (u16 *)getBgExtPlttVramBank(isSub);
-        }
+        curpal = textPalette + (curtile >> 12) * 256;
       } else {
         curpal = pal;
       }
@@ -543,16 +539,7 @@ static void DrawBGLine_Text(u32 line, u32 bgnum, u8 mosaic, u8 isSub) {
                                   bgvrammask];
 
         if (extpal) {
-          const u32 PaletteSize = 256 * 2;
-          const u32 SlotSize = PaletteSize * 16;
-
-          if (isSub) {
-            curpal =
-                (u16 *)((uPtr)getBgExtPlttVramBank(isSub) + (extpalslot * SlotSize) +
-                        ((curtile >> 12) * PaletteSize));
-          } else {
-            curpal = (u16 *)getBgExtPlttVramBank(isSub);
-          }
+          curpal = textPalette + (curtile >> 12) * 256;
         } else {
           curpal = pal;
         }
